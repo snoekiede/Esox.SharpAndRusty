@@ -10,12 +10,12 @@ namespace Esox.SharpAndRusty.Samples.LibraryAPI.Books
     [Route("api/books")]
     public class BookController(LibraryContext context) : Controller
     {
-        private readonly LibraryContext _context = context;
+
 
         [HttpGet]
         public IActionResult Index()
         {
-            var books = _context.Books.ToList();
+            var books = context.Books.ToList();
             return Ok(books);
         }
 
@@ -29,15 +29,15 @@ namespace Esox.SharpAndRusty.Samples.LibraryAPI.Books
                 Description = request.Description,
                 YearOfPublication = request.YearOfPublication
             };
-            _context.Books.Add(book);
-            _context.SaveChanges();
+            context.Books.Add(book);
+            context.SaveChanges();
             return CreatedAtAction(nameof(Index), new { id = book.Id }, book);
         }
 
         [HttpGet("{id}")]
         public async Task<IActionResult> GetById(int id)
         {
-            Option<Book> book = await _context.Books.SingleOrNoneAsync(b => b.Id == id);
+            Option<Book> book = await context.Books.SingleOrNoneAsync(b => b.Id == id);
             return book switch
             {
                 Option<Book>.Some some => Ok(some.Value),
@@ -48,7 +48,7 @@ namespace Esox.SharpAndRusty.Samples.LibraryAPI.Books
         [HttpPut("{id}")]
         public async Task<IActionResult> Update(int id, [FromBody] UpdateBookRequest request)
         {
-            Option<Book> bookOption = await _context.Books.SingleOrNoneAsync(b => b.Id == id);
+            Option<Book> bookOption = await context.Books.SingleOrNoneAsync(b => b.Id == id);
             switch (bookOption)
             {
                 case Option<Book>.Some some:
@@ -57,8 +57,8 @@ namespace Esox.SharpAndRusty.Samples.LibraryAPI.Books
                     bookToUpdate.Author = request.Author;
                     bookToUpdate.Description = request.Description;
                     bookToUpdate.YearOfPublication = request.YearOfPublication;
-                    _context.Books.Update(bookToUpdate);
-                    await _context.SaveChangesAsync();
+                    context.Books.Update(bookToUpdate);
+                    await context.SaveChangesAsync();
                     return NoContent();
                 case Option<Book>.None:
                     return NotFound();
@@ -70,13 +70,13 @@ namespace Esox.SharpAndRusty.Samples.LibraryAPI.Books
         [HttpDelete("{id}")]
         public async Task<IActionResult> Delete(int id)
         {
-            Option<Book> bookToBeDeleted = await _context.Books.SingleOrNoneAsync(b => b.Id == id);
+            Option<Book> bookToBeDeleted = await context.Books.SingleOrNoneAsync(b => b.Id == id);
         
             switch (bookToBeDeleted)
             {
                 case Option<Book>.Some some:
-                    _context.Books.Remove(some.Value);
-                    await _context.SaveChangesAsync();
+                    context.Books.Remove(some.Value);
+                    await context.SaveChangesAsync();
                     return NoContent();
                 case Option<Book>.None:
                     return NotFound();
