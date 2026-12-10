@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Esox.SharpAndRusty.Types;
 
 namespace Esox.SharpAndRusty.Sync;
@@ -25,6 +26,7 @@ namespace Esox.SharpAndRusty.Sync;
     false,
     DiagnosticId = "ESOX2001",
     UrlFormat = "https://github.com/snoekiede/Esox.SharpAndRusty/blob/main/CHANGELOG.md")]
+[Experimental("ESOXEXP001")]
 public sealed class Mutex<T> : IDisposable
 {
     private readonly SemaphoreSlim _semaphore;
@@ -580,7 +582,9 @@ public sealed class MutexGuard<T> : IDisposable
     /// </example>
     public TResult Map<TResult>(Func<T, TResult> mapper)
     {
-        if (mapper is null) throw new ArgumentNullException(nameof(mapper));
+        ArgumentNullException.ThrowIfNull(mapper, nameof(mapper));
+
+        
         if (_disposed) throw new ObjectDisposedException(nameof(MutexGuard<>), "Cannot map over disposed guard");
 
         return mapper(_value);
@@ -603,7 +607,8 @@ public sealed class MutexGuard<T> : IDisposable
     /// </example>
     public void Update(Func<T, T> updater)
     {
-        if (updater is null) throw new ArgumentNullException(nameof(updater));
+        ArgumentNullException.ThrowIfNull(updater, nameof(updater));
+
         if (_disposed) throw new ObjectDisposedException(nameof(MutexGuard<>), "Cannot update disposed guard");
 
         _value = updater(_value);

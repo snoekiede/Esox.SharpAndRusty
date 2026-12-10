@@ -2,12 +2,6 @@
 
 A production-focused C# library that brings Rust-inspired patterns to .NET, including `Result<T, E>` for type-safe error handling and `Option<T>` for representing optional values without null references.
 
-## ⚠️ Disclaimer
-
-This library is provided "as is" without warranty of any kind, either express or implied, including but not limited to the warranties of merchantability, fitness for a particular purpose, and non-infringement. In no event shall the authors or copyright holders be liable for any claim, damages, or other liability, whether in an action of contract, tort, or otherwise, arising from, out of, or in connection with the software or the use or other dealings in the software.
-
-**Use at your own risk.** The library is maintained and tested for production use, but it is your responsibility to evaluate its suitability for your specific use case and test it in your environment before deployment.
-
 ## Features
 
 - ✅ **Type-Safe Error Handling**: Explicitly represent success and failure states in your type signatures
@@ -300,6 +294,13 @@ public void ProcessData()
 - Severity: Warning (configurable)
 - Help: https://github.com/snoekiede/Esox.SharpAndRusty/wiki/ESOX1002
 
+**ESOX1003**: Result must not be default-initialized
+- Triggered when: `default(Result<T, E>)`, the `default` literal, or `new Result<T, E>()` is used; such a value reports `IsFailure` with a null error
+- Severity: Warning (configurable)
+- Help: https://github.com/snoekiede/Esox.SharpAndRusty/wiki/ESOX1003
+
+ESOX1001 and ESOX1002 also apply to awaited calls: `await GetUserAsync();` is reported when `GetUserAsync` returns `Task<Result<T, E>>` or `ValueTask<Result<T, E>>` and the result is discarded.
+
 ### Configuration
 
 Configure the analyzer in your `.editorconfig`:
@@ -308,6 +309,7 @@ Configure the analyzer in your `.editorconfig`:
 # Promote to errors (recommended for new projects)
 dotnet_diagnostic.ESOX1001.severity = error
 dotnet_diagnostic.ESOX1002.severity = error
+dotnet_diagnostic.ESOX1003.severity = error
 
 # Or disable (not recommended)
 dotnet_diagnostic.ESOX1001.severity = none
@@ -1641,3 +1643,9 @@ The `Mutex<T>` and `RwLock<T>` APIs are currently experimental and may undergo c
 **Recommendation:** Ensure all work that may acquire the lock has finished before calling `Dispose()` — for example at application shutdown or after draining a work queue.
 
 For complete synchronization primitives documentation, see the [Advanced Features Guide](Esox.SharpAndRusty/ADVANCED_FEATURES.md).
+
+## ⚠️ Disclaimer
+
+This library is provided "as is" without warranty of any kind, either express or implied, including but not limited to the warranties of merchantability, fitness for a particular purpose, and non-infringement. In no event shall the authors or copyright holders be liable for any claim, damages, or other liability, whether in an action of contract, tort, or otherwise, arising from, out of, or in connection with the software or the use or other dealings in the software.
+
+**Use at your own risk.** The library is maintained and tested for production use, but it is your responsibility to evaluate its suitability for your specific use case and test it in your environment before deployment.

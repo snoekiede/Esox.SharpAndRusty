@@ -63,7 +63,24 @@ public sealed class Error : IEquatable<Error>
 
         return Message == other.Message &&
                Kind == other.Kind &&
-               Equals(Source, other.Source);
+               Equals(Source, other.Source) &&
+               MetadataEquals(_metadata, other._metadata);
+    }
+
+    // Null and empty metadata are equivalent; values are compared with Equals
+    private static bool MetadataEquals(ImmutableDictionary<string, object>? a,
+        ImmutableDictionary<string, object>? b)
+    {
+        var countA = a?.Count ?? 0;
+        var countB = b?.Count ?? 0;
+        if (countA != countB) return false;
+        if (countA == 0) return true;
+
+        foreach (var kvp in a!)
+            if (!b!.TryGetValue(kvp.Key, out var otherValue) || !Equals(kvp.Value, otherValue))
+                return false;
+
+        return true;
     }
 
     /// <summary>

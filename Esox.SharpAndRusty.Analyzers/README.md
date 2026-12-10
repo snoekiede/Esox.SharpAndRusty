@@ -68,6 +68,32 @@ public void Process()
 }
 ```
 
+### ESOX1003: Result must not be default-initialized
+
+`Result<T, E>` is a struct, so `default(Result<T, E>)` is always possible. Such a value reports `IsFailure == true`
+while its error is `default`, which is neither a real `Ok` nor a real `Err`. This analyzer warns on
+`default(Result<T, E>)`, the `default` literal converted to `Result<T, E>`, and `new Result<T, E>()`.
+
+**❌ Bad:**
+
+```csharp
+Result<int, string> a = default;                 // Warning ESOX1003
+var b = new Result<int, string>();               // Warning ESOX1003
+```
+
+**✅ Good:**
+
+```csharp
+var ok = Result<int, string>.Ok(42);
+var err = Result<int, string>.Err("failed");
+```
+
+### Awaited results
+
+ESOX1001 and ESOX1002 also apply to awaited calls. `await GetUserAsync();` is reported when `GetUserAsync` returns
+`Task<Result<T, E>>` or `ValueTask<Result<T, E>>` (or the `Option<T>` equivalents) and the result is discarded,
+including calls ending in `.ConfigureAwait(...)`.
+
 ## Installation
 
 The analyzer is available as a separate optional package:
@@ -100,10 +126,12 @@ The analyzers are enabled by default with **Warning** severity. You can configur
 # Promote to error
 dotnet_diagnostic.ESOX1001.severity = error
 dotnet_diagnostic.ESOX1002.severity = error
+dotnet_diagnostic.ESOX1003.severity = error
 
 # Or disable (not recommended)
 dotnet_diagnostic.ESOX1001.severity = none
 dotnet_diagnostic.ESOX1002.severity = none
+dotnet_diagnostic.ESOX1003.severity = none
 ```
 
 ## Suppression
@@ -142,4 +170,10 @@ contribution guidelines.
 ## License
 
 This analyzer is part of the Esox.SharpAndRusty project and is licensed under the same terms.
+
+## ⚠️ Disclaimer
+
+This analyzer is provided "as is" without warranty of any kind, either express or implied, including but not limited to the warranties of merchantability, fitness for a particular purpose, and non-infringement. In no event shall the authors or copyright holders be liable for any claim, damages, or other liability, whether in an action of contract, tort, or otherwise, arising from, out of, or in connection with the software or the use or other dealings in the software.
+
+**Use at your own risk.** It is your responsibility to evaluate its suitability for your specific use case and test it in your environment before deployment.
 

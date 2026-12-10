@@ -492,6 +492,28 @@ public class ErrorTests
     }
 
     [Fact]
+    public void Equals_WithDifferentMetadata_ReturnsFalse()
+    {
+        var plain = Error.New("Test", ErrorKind.NotFound);
+        var a = plain.WithMetadata("k", "v1");
+        var b = plain.WithMetadata("k", "v2");
+
+        Assert.NotEqual(plain, a);
+        Assert.NotEqual(a, b);
+        Assert.False(a == b);
+    }
+
+    [Fact]
+    public void Equals_WithSameMetadata_ReturnsTrue()
+    {
+        var a = Error.New("Test", ErrorKind.NotFound).WithMetadata("k", "v");
+        var b = Error.New("Test", ErrorKind.NotFound).WithMetadata("k", "v");
+
+        Assert.Equal(a, b);
+        Assert.Equal(a.GetHashCode(), b.GetHashCode());
+    }
+
+    [Fact]
     public void Equals_WithDifferentMessage_ReturnsFalse()
     {
         var error1 = Error.New("Test 1");

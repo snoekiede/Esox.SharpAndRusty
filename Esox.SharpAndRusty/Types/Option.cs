@@ -8,6 +8,10 @@ namespace Esox.SharpAndRusty.Types;
 /// <typeparam name="T">The type of the optional value.</typeparam>
 public abstract record Option<T>
 {
+    private Option()
+    {
+    }
+
     /// <summary>
     ///     Implicitly converts a value of type <typeparamref name="T" /> to an <see cref="Option{T}.Some" />.
     ///     For reference types, null values are converted to <see cref="Option{T}.None" />.

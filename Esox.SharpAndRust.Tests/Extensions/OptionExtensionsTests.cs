@@ -6,6 +6,33 @@ namespace Esox.SharpAndRusty.Tests.Extensions;
 public class OptionExtensionsTests
 {
     [Fact]
+    public void NullDelegates_ThrowArgumentNullException_ForSomeAndNone()
+    {
+        foreach (Option<int> option in new Option<int>[] { new Option<int>.Some(1), new Option<int>.None() })
+        {
+            Assert.Throws<ArgumentNullException>(() => option.GetValueOrElse(null!));
+            Assert.Throws<ArgumentNullException>(() => option.Map((Func<int, int>)null!));
+            Assert.Throws<ArgumentNullException>(() => option.Bind((Func<int, Option<int>>)null!));
+            Assert.Throws<ArgumentNullException>(() => option.Match(null!, () => { }));
+            Assert.Throws<ArgumentNullException>(() => option.Match(_ => { }, null!));
+            Assert.Throws<ArgumentNullException>(() => option.Match((Func<int, int>)null!, () => 0));
+            Assert.Throws<ArgumentNullException>(() => option.Match(_ => 0, (Func<int>)null!));
+            Assert.Throws<ArgumentNullException>(() => option.Filter(null!));
+            Assert.Throws<ArgumentNullException>(() => option.ZipWith(option, (Func<int, int, int>)null!));
+            Assert.Throws<ArgumentNullException>(() => option.Inspect(null!));
+            Assert.Throws<ArgumentNullException>(() => option.InspectNone(null!));
+            Assert.Throws<ArgumentNullException>(() => option.OkOrElse((Func<string>)null!));
+        }
+    }
+
+    [Fact]
+    public void ExtendedResult_UnwrapOrElse_NullFactory_Throws()
+    {
+        var ok = ExtendedResult<int, string>.Ok(1);
+        Assert.Throws<ArgumentNullException>(() => ok.UnwrapOrElse(null!));
+    }
+
+    [Fact]
     public void IsSome_WithSome_ReturnsTrue()
     {
         // Arrange
@@ -321,14 +348,14 @@ public class OptionExtensionsTests
     }
 
     [Fact]
-    public void Map_WithNullMapper_ThrowsNullReferenceException()
+    public void Map_WithNullMapper_ThrowsArgumentNullException()
     {
         // Arrange
         var option = new Option<int>.Some(42);
         Func<int, string> mapper = null!;
 
         // Act & Assert
-        Assert.Throws<NullReferenceException>(() => option.Map(mapper));
+        Assert.Throws<ArgumentNullException>(() => option.Map(mapper));
     }
 
     [Fact]
@@ -450,14 +477,14 @@ public class OptionExtensionsTests
     }
 
     [Fact]
-    public void Bind_WithNullBinder_ThrowsNullReferenceException()
+    public void Bind_WithNullBinder_ThrowsArgumentNullException()
     {
         // Arrange
         var option = new Option<int>.Some(42);
         Func<int, Option<string>> binder = null!;
 
         // Act & Assert
-        Assert.Throws<NullReferenceException>(() => option.Bind(binder));
+        Assert.Throws<ArgumentNullException>(() => option.Bind(binder));
     }
 
     [Fact]
@@ -680,33 +707,28 @@ public class OptionExtensionsTests
     }
 
     [Fact]
-    public void Match_Func_WithNullOnSome_ThrowsNullReferenceException()
+    public void Match_Func_WithNullOnSome_ThrowsArgumentNullException()
     {
         // Arrange
         var option = new Option<int>.Some(42);
         Func<int, string> onSome = null!;
 
         // Act & Assert
-        Assert.Throws<NullReferenceException>(() =>
+        Assert.Throws<ArgumentNullException>(() =>
             option.Match(onSome, () => "default")
         );
     }
 
     [Fact]
-    public void Match_Func_WithNullOnNone_WorksIfSome()
+    public void Match_Func_WithNullOnNone_ThrowsIfSome()
     {
         // Arrange
         var option = new Option<int>.Some(42);
         Func<string> onNone = null!;
 
-        // Act
-        var result = option.Match(
-            value => $"Value: {value}",
-            onNone
-        );
-
-        // Assert
-        Assert.Equal("Value: 42", result);
+        // Act & Assert
+        Assert.Throws<ArgumentNullException>(() =>
+            option.Match(value => $"Value: {value}", onNone));
     }
 
 
@@ -919,14 +941,14 @@ public class OptionExtensionsTests
     }
 
     [Fact]
-    public void Filter_WithNullPredicate_ThrowsNullReferenceException()
+    public void Filter_WithNullPredicate_ThrowsArgumentNullException()
     {
         // Arrange
         var option = new Option<int>.Some(42);
         Func<int, bool> predicate = null!;
 
         // Act & Assert
-        Assert.Throws<NullReferenceException>(() => option.Filter(predicate));
+        Assert.Throws<ArgumentNullException>(() => option.Filter(predicate));
     }
 
     [Fact]
@@ -1062,7 +1084,7 @@ public class OptionExtensionsTests
         Action<int> onSome = null!;
 
         // Act & Assert
-        Assert.Throws<NullReferenceException>(() =>
+        Assert.Throws<ArgumentNullException>(() =>
             option.Match(onSome, () => { })
         );
     }
@@ -1075,7 +1097,7 @@ public class OptionExtensionsTests
         Action onNone = null!;
 
         // Act & Assert
-        Assert.Throws<NullReferenceException>(() =>
+        Assert.Throws<ArgumentNullException>(() =>
             option.Match(_ => { }, onNone)
         );
     }
@@ -1088,7 +1110,7 @@ public class OptionExtensionsTests
         Func<string> onNone = null!;
 
         // Act & Assert
-        Assert.Throws<NullReferenceException>(() =>
+        Assert.Throws<ArgumentNullException>(() =>
             option.Match(value => $"Value: {value}", onNone)
         );
     }
@@ -1101,7 +1123,7 @@ public class OptionExtensionsTests
         Func<int> factory = null!;
 
         // Act & Assert
-        Assert.Throws<NullReferenceException>(() => option.GetValueOrElse(factory));
+        Assert.Throws<ArgumentNullException>(() => option.GetValueOrElse(factory));
     }
 
     [Fact]

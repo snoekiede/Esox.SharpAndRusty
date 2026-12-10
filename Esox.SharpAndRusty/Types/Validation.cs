@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Diagnostics.CodeAnalysis;
 
 // ReSharper disable HeapView.ObjectAllocation.Evident
 // ReSharper disable HeapView.ObjectAllocation
@@ -18,6 +19,10 @@ namespace Esox.SharpAndRusty.Types;
 /// </remarks>
 public abstract record Validation<T, E>
 {
+    private Validation()
+    {
+    }
+
     /// <summary>
     ///     Gets a value indicating whether the validation succeeded.
     /// </summary>
@@ -33,7 +38,7 @@ public abstract record Validation<T, E>
     /// </summary>
     /// <param name="value">When this method returns, contains the success value if present; otherwise, the default value.</param>
     /// <returns><c>true</c> if the validation succeeded; otherwise, <c>false</c>.</returns>
-    public bool TryGetValue(out T? value)
+    public bool TryGetValue([NotNullWhen(true)] out T? value)
     {
         if (this is Success success)
         {
@@ -57,8 +62,8 @@ public abstract record Validation<T, E>
             errors = failure.Errors;
             return true;
         }
-        
-        errors = ImmutableList<E>.Empty;
+
+        errors = [];
         return false;
     }
 
@@ -92,7 +97,7 @@ public abstract record Validation<T, E>
     /// <returns>A new validation with the transformed value or the original errors.</returns>
     public Validation<TResult, E> Map<TResult>(Func<T, TResult> mapper)
     {
-        if (mapper is null) throw new ArgumentNullException(nameof(mapper));
+        ArgumentNullException.ThrowIfNull(mapper, nameof(mapper));
 
         return this switch
         {
@@ -128,7 +133,7 @@ public abstract record Validation<T, E>
     /// <returns>A Result containing the value or the combined error.</returns>
     public Result<T, E> ToResult(Func<ImmutableList<E>, E> errorCombiner)
     {
-        if (errorCombiner is null) throw new ArgumentNullException(nameof(errorCombiner));
+        ArgumentNullException.ThrowIfNull(errorCombiner, nameof(errorCombiner));
 
         return this switch
         {
@@ -192,9 +197,28 @@ public abstract record Validation<T, E>
     public sealed record Failure(ImmutableList<E> Errors) : Validation<T, E>
     {
         /// <summary>
+        ///     Gets the errors. Always contains at least one error.
+        /// </summary>
+        /// <exception cref="ArgumentNullException">Thrown when the value is null.</exception>
+        /// <exception cref="ArgumentException">Thrown when the value is empty.</exception>
+        public ImmutableList<E> Errors
+        {
+            get;
+            init => field = RequireErrors(value);
+        } = RequireErrors(Errors);
+
+        private static ImmutableList<E> RequireErrors(ImmutableList<E> errors)
+        {
+            ArgumentNullException.ThrowIfNull(errors);
+            if (errors.IsEmpty)
+                throw new ArgumentException("A failed validation requires at least one error.", nameof(errors));
+            return errors;
+        }
+
+        /// <summary>
         ///     Creates a Failure with a single error.
         /// </summary>
-        public Failure(E error) : this(ImmutableList.Create(error))
+        public Failure(E error) : this([error])
         {
         }
 

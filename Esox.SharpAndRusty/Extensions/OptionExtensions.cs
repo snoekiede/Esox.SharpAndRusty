@@ -63,8 +63,11 @@ public static class OptionExtensions
         ///     The value contained in the option if it is <c>Some</c>; otherwise, the result of invoking
         ///     <paramref name="defaultFactory" />.
         /// </returns>
-        public T GetValueOrElse(Func<T> defaultFactory) =>
-            option is Option<T>.Some some ? some.Value : defaultFactory();
+        public T GetValueOrElse(Func<T> defaultFactory)
+        {
+            ArgumentNullException.ThrowIfNull(defaultFactory);
+            return option is Option<T>.Some some ? some.Value : defaultFactory();
+        }
 
         /// <summary>
         ///     Transforms the value contained in the option using a mapping function.
@@ -78,10 +81,13 @@ public static class OptionExtensions
         ///     A new <see cref="Option{TResult}" /> containing the transformed value if the option is <c>Some</c>; otherwise,
         ///     <c>None</c>.
         /// </returns>
-        public Option<TResult> Map<TResult>(Func<T, TResult> mapper) =>
-            option is Option<T>.Some some
+        public Option<TResult> Map<TResult>(Func<T, TResult> mapper)
+        {
+            ArgumentNullException.ThrowIfNull(mapper);
+            return option is Option<T>.Some some
                 ? new Option<TResult>.Some(mapper(some.Value))
                 : new Option<TResult>.None();
+        }
 
         /// <summary>
         ///     Chains together multiple operations that return <see cref="Option{T}" /> values (also known as flatMap or chain).
@@ -92,10 +98,13 @@ public static class OptionExtensions
         ///     The <see cref="Option{TResult}" /> returned by <paramref name="binder" /> if the option is <c>Some</c>;
         ///     otherwise, <c>None</c>.
         /// </returns>
-        public Option<TResult> Bind<TResult>(Func<T, Option<TResult>> binder) =>
-            option is Option<T>.Some some
+        public Option<TResult> Bind<TResult>(Func<T, Option<TResult>> binder)
+        {
+            ArgumentNullException.ThrowIfNull(binder);
+            return option is Option<T>.Some some
                 ? binder(some.Value)
                 : new Option<TResult>.None();
+        }
 
         /// <summary>
         ///     Executes one of two actions based on whether the option contains a value.
@@ -104,6 +113,9 @@ public static class OptionExtensions
         /// <param name="onNone">The action to execute if the option is <c>None</c>.</param>
         public void Match(Action<T> onSome, Action onNone)
         {
+            ArgumentNullException.ThrowIfNull(onSome);
+            ArgumentNullException.ThrowIfNull(onNone);
+
             if (option is Option<T>.Some some)
                 onSome(some.Value);
             else
@@ -117,10 +129,15 @@ public static class OptionExtensions
         /// <param name="onSome">The function to execute if the option is <c>Some</c>, receiving the contained value.</param>
         /// <param name="onNone">The function to execute if the option is <c>None</c>.</param>
         /// <returns>The result of executing either <paramref name="onSome" /> or <paramref name="onNone" />.</returns>
-        public TResult Match<TResult>(Func<T, TResult> onSome, Func<TResult> onNone) =>
-            option is Option<T>.Some some
+        public TResult Match<TResult>(Func<T, TResult> onSome, Func<TResult> onNone)
+        {
+            ArgumentNullException.ThrowIfNull(onSome);
+            ArgumentNullException.ThrowIfNull(onNone);
+
+            return option is Option<T>.Some some
                 ? onSome(some.Value)
                 : onNone();
+        }
 
         /// <summary>
         ///     Filters the option based on a predicate. Returns <c>Some</c> if the option is <c>Some</c> and the predicate returns
@@ -128,10 +145,13 @@ public static class OptionExtensions
         /// </summary>
         /// <param name="predicate">A function to test the contained value.</param>
         /// <returns><c>Some</c> if the option is <c>Some</c> and the predicate returns <c>true</c>; otherwise, <c>None</c>.</returns>
-        public Option<T> Filter(Func<T, bool> predicate) =>
-            option is Option<T>.Some some && predicate(some.Value)
+        public Option<T> Filter(Func<T, bool> predicate)
+        {
+            ArgumentNullException.ThrowIfNull(predicate);
+            return option is Option<T>.Some some && predicate(some.Value)
                 ? option
                 : new Option<T>.None();
+        }
 
         /// <summary>
         ///     Combines two options into a single option containing a tuple of both values.
@@ -156,10 +176,13 @@ public static class OptionExtensions
         ///     An option containing the result of applying the zipper function if both options are <c>Some</c>; otherwise,
         ///     <c>None</c>.
         /// </returns>
-        public Option<TResult> ZipWith<U, TResult>(Option<U> other, Func<T, U, TResult> zipper) =>
-            option is Option<T>.Some some && other is Option<U>.Some otherSome
+        public Option<TResult> ZipWith<U, TResult>(Option<U> other, Func<T, U, TResult> zipper)
+        {
+            ArgumentNullException.ThrowIfNull(zipper);
+            return option is Option<T>.Some some && other is Option<U>.Some otherSome
                 ? new Option<TResult>.Some(zipper(some.Value, otherSome.Value))
                 : new Option<TResult>.None();
+        }
 
         /// <summary>
         ///     Returns the second option if this option is <c>Some</c>; otherwise, returns <c>None</c>.
@@ -203,6 +226,7 @@ public static class OptionExtensions
         /// <returns>The original option, unchanged.</returns>
         public Option<T> Inspect(Action<T> inspector)
         {
+            ArgumentNullException.ThrowIfNull(inspector);
             if (option is Option<T>.Some some) inspector(some.Value);
             return option;
         }
@@ -215,6 +239,7 @@ public static class OptionExtensions
         /// <returns>The original option, unchanged.</returns>
         public Option<T> InspectNone(Action inspector)
         {
+            ArgumentNullException.ThrowIfNull(inspector);
             if (option.IsNone()) inspector();
             return option;
         }
@@ -239,9 +264,12 @@ public static class OptionExtensions
         /// <typeparam name="E">The type of the error.</typeparam>
         /// <param name="errorFactory">A function that produces an error if the option is <c>None</c>.</param>
         /// <returns>A result containing the value if <c>Some</c>; otherwise, a result containing the produced error.</returns>
-        public Result<T, E> OkOrElse<E>(Func<E> errorFactory) =>
-            option is Option<T>.Some some
+        public Result<T, E> OkOrElse<E>(Func<E> errorFactory)
+        {
+            ArgumentNullException.ThrowIfNull(errorFactory);
+            return option is Option<T>.Some some
                 ? Result<T, E>.Ok(some.Value)
                 : Result<T, E>.Err(errorFactory());
+        }
     }
 }
