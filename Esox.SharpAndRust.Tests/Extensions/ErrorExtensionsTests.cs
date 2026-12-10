@@ -285,17 +285,12 @@ public class ErrorExtensionsTests
         using var cts = new CancellationTokenSource();
         await cts.CancelAsync();
 
-        var result = await ErrorExtensions.TryAsync(async () =>
-        {
-            await Task.Delay(1000, cts.Token);
-            return 42;
-        }, cts.Token);
-
-        // When operation is cancelled before it starts, TryAsync catches the exception
-        // and returns an Err result with the cancellation error
-        Assert.True(result.IsFailure);
-        Assert.True(result.TryGetError(out var error));
-        Assert.Equal(ErrorKind.Interrupted, error.Kind);
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
+            await ErrorExtensions.TryAsync(async () =>
+            {
+                await Task.Delay(1000, cts.Token);
+                return 42;
+            }, cts.Token));
     }
 
     [Fact]
@@ -558,7 +553,7 @@ public class ErrorExtensionsTests
     }
 
     [Fact]
-    public async Task TryAsync_WithCancellationAfterStart_CapturesInterrupted()
+    public async Task TryAsync_WithCancellationAfterStart_Throws()
     {
         // Arrange
         using var cts = new CancellationTokenSource();
@@ -571,12 +566,8 @@ public class ErrorExtensionsTests
         await operationStarted.Task;
         await cts.CancelAsync();
 
-        var result = await resultTask;
-
         // Assert
-        Assert.True(result.IsFailure);
-        Assert.True(result.TryGetError(out var error));
-        Assert.Equal(ErrorKind.Interrupted, error.Kind);
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => resultTask);
     }
 
     [Fact]

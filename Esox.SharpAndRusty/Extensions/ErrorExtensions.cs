@@ -79,6 +79,10 @@ public static class ErrorExtensions
             var value = await operation().ConfigureAwait(false);
             return Result<T, Error>.Ok(value);
         }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
         catch (Exception ex)
         {
             return Result<T, Error>.Err(Error.FromException(ex));

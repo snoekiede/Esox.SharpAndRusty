@@ -1,4 +1,5 @@
 ﻿using Esox.SharpAndRusty.EntityFrameworkCore.Extensions;
+using Esox.SharpAndRusty.EntityFrameworkCore.Types;
 using Esox.SharpAndRusty.Samples.LibraryAPI.Contexts;
 using Esox.SharpAndRusty.Types;
 using Microsoft.AspNetCore.Mvc;
@@ -20,7 +21,9 @@ namespace Esox.SharpAndRusty.Samples.LibraryAPI.Users
         }
 
         [HttpPost]
-        public IActionResult Create([FromBody] CreateUserRequest request)
+        public async Task<IActionResult> Create(
+            [FromBody] CreateUserRequest request,
+            CancellationToken cancellationToken)
         {
             var user = new User
             {
@@ -28,8 +31,19 @@ namespace Esox.SharpAndRusty.Samples.LibraryAPI.Users
                 Email = request.Email
             };
             context.Users.Add(user);
-            context.SaveChanges();
-            return CreatedAtAction(nameof(Index), new { id = user.Id }, user);
+
+            var saveResult = await context.SaveChangesSafeAsync(cancellationToken);
+
+            return saveResult.Match<IActionResult>(
+                _ => CreatedAtAction(nameof(GetById), new { id = user.Id }, user),
+                error => error.Kind switch
+                {
+                    DbErrorKind.ConstraintViolation or DbErrorKind.ConcurrencyConflict
+                        => Conflict(new { error.Message }),
+                    DbErrorKind.Timeout or DbErrorKind.ConnectionFailure
+                        => StatusCode(StatusCodes.Status503ServiceUnavailable, new { error.Message }),
+                    _ => StatusCode(StatusCodes.Status500InternalServerError, new { error.Message })
+                });
         }
 
         [HttpGet("{id}")]

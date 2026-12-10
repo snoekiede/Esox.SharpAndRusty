@@ -7,6 +7,41 @@ namespace Esox.SharpAndRusty.Tests.Types;
 public class ValidationTests
 {
     [Fact]
+    public void UnionTypes_AreClosedToExternalSubclasses()
+    {
+        var types = new[]
+        {
+            typeof(Validation<int, string>), typeof(Option<int>),
+            typeof(ExtendedResult<int, string>), typeof(Either<int, string>)
+        };
+
+        foreach (var type in types)
+        {
+            var ctors = type.GetConstructors(System.Reflection.BindingFlags.Instance
+                                             | System.Reflection.BindingFlags.Public
+                                             | System.Reflection.BindingFlags.NonPublic)
+                .Where(c => c.IsPublic || c.IsFamily || c.IsFamilyOrAssembly);
+
+            // Only the copy constructor generated for records may remain accessible to nested types
+            Assert.DoesNotContain(ctors, c => c.GetParameters().Length == 0);
+        }
+    }
+
+    [Fact]
+    public void Invalid_WithEmptyErrors_Throws()
+    {
+        Assert.Throws<ArgumentException>(() => Validation<int, string>.Invalid(Array.Empty<string>()));
+        Assert.Throws<ArgumentException>(() => new Validation<int, string>.Failure(ImmutableList<string>.Empty));
+    }
+
+    [Fact]
+    public void Failure_WithEmptyErrors_ViaWith_Throws()
+    {
+        var failure = new Validation<int, string>.Failure("e");
+        Assert.Throws<ArgumentException>(() => failure with { Errors = ImmutableList<string>.Empty });
+    }
+
+    [Fact]
     public void Valid_CreatesSuccessfulValidation()
     {
         // Arrange & Act

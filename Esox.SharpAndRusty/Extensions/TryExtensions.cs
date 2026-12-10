@@ -102,6 +102,10 @@ public static class TryExtensions
             var result = await asyncFunc().ConfigureAwait(false);
             return Result<T, Exception>.Ok(result);
         }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
         catch (Exception ex)
         {
             return Result<T, Exception>.Err(ex);
@@ -141,6 +145,10 @@ public static class TryExtensions
             cancellationToken.ThrowIfCancellationRequested();
             var result = await asyncFunc().ConfigureAwait(false);
             return Result<T, E>.Ok(result);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch (Exception ex)
         {

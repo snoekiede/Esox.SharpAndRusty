@@ -187,16 +187,41 @@ public class TryExtensionsTests
         await cts.CancelAsync();
 
         // Act
-        var result = await TryExtensions.TryAsync(async () =>
-        {
-            await Task.Delay(1000, cts.Token);
-            return 42;
-        }, cts.Token);
-
         // Assert
-        Assert.True(result.IsFailure);
-        Assert.True(result.TryGetError(out var error));
-        Assert.IsType<OperationCanceledException>(error);
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
+            await TryExtensions.TryAsync(async () =>
+            {
+                await Task.Delay(1000, cts.Token);
+                return 42;
+            }, cts.Token));
+    }
+
+    [Fact]
+    public async Task TryAsync_WithErrorMapper_Cancelled_ThrowsAndDoesNotMap()
+    {
+        using var cts = new CancellationTokenSource();
+        await cts.CancelAsync();
+        var mapped = false;
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
+            await TryExtensions.TryAsync(async () =>
+            {
+                await Task.Delay(1000, cts.Token);
+                return 42;
+            }, ex =>
+            {
+                mapped = true;
+                return ex.Message;
+            }, cts.Token));
+
+        Assert.False(mapped);
+    }
+
+    [Fact]
+    public async Task TryAsync_OperationThrowsCancellation_Rethrows()
+    {
+        await Assert.ThrowsAsync<TaskCanceledException>(async () =>
+            await TryExtensions.TryAsync<int>(() => throw new TaskCanceledException()));
     }
 
     [Fact]

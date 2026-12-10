@@ -6,6 +6,10 @@ namespace Esox.SharpAndRusty.Types;
 // ReSharper disable once InconsistentNaming
 public abstract record ExtendedResult<T, TE>
 {
+    private ExtendedResult()
+    {
+    }
+
     /// <summary>
     ///     Gets a value indicating whether this result represents a successful operation.
     /// </summary>
@@ -152,6 +156,8 @@ public abstract record ExtendedResult<T, TE>
     /// <exception cref="ArgumentNullException">Thrown when defaultFactory is null.</exception>
     public T UnwrapOrElse(Func<TE, T> defaultFactory)
     {
+        ArgumentNullException.ThrowIfNull(defaultFactory);
+
         return this switch
         {
             Success success => success.Value,

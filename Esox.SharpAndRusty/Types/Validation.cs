@@ -19,6 +19,10 @@ namespace Esox.SharpAndRusty.Types;
 /// </remarks>
 public abstract record Validation<T, E>
 {
+    private Validation()
+    {
+    }
+
     /// <summary>
     ///     Gets a value indicating whether the validation succeeded.
     /// </summary>
@@ -192,6 +196,25 @@ public abstract record Validation<T, E>
     /// </summary>
     public sealed record Failure(ImmutableList<E> Errors) : Validation<T, E>
     {
+        /// <summary>
+        ///     Gets the errors. Always contains at least one error.
+        /// </summary>
+        /// <exception cref="ArgumentNullException">Thrown when the value is null.</exception>
+        /// <exception cref="ArgumentException">Thrown when the value is empty.</exception>
+        public ImmutableList<E> Errors
+        {
+            get;
+            init => field = RequireErrors(value);
+        } = RequireErrors(Errors);
+
+        private static ImmutableList<E> RequireErrors(ImmutableList<E> errors)
+        {
+            ArgumentNullException.ThrowIfNull(errors);
+            if (errors.IsEmpty)
+                throw new ArgumentException("A failed validation requires at least one error.", nameof(errors));
+            return errors;
+        }
+
         /// <summary>
         ///     Creates a Failure with a single error.
         /// </summary>

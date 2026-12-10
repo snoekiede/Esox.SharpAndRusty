@@ -18,6 +18,10 @@ namespace Esox.SharpAndRusty.Types;
 /// </remarks>
 public abstract record Either<L, R>
 {
+    private Either()
+    {
+    }
+
     /// <summary>
     ///     Gets a value indicating whether this Either contains a Left value.
     /// </summary>
