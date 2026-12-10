@@ -11,6 +11,7 @@ and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2
 
 ### Added
 
+- The non-generic `Result` helper provides `Ok()` / `Ok<E>()`, `Try`, and `TryAsync` without importing the extensions namespace. `Try` defaults to `Exception` errors; pass a mapper such as `Error.FromException` for other error types. Async cancellation propagates, with the supplied token checked before invocation. Existing entry points remain available.
 - `Option<T>` now provides `HasValue` and `IsEmpty` properties and `UnwrapOr` and `UnwrapOrElse` methods, aligning its fallback naming with `Result<T, E>`. Existing `IsSome()`, `IsNone()`, `GetValueOrDefault`, and `GetValueOrElse` extensions remain available.
 
 ### Changed

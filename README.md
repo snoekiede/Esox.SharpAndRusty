@@ -462,23 +462,33 @@ Console.WriteLine(failure); // Output: Err(Not found)
 
 #### Success without a value: `Ok()` (Rust's `Ok(())`)
 
-For operations that either succeed or fail without producing a value, use `Unit` as the success type and the parameterless `Ok()`:
+For operations that succeed without producing a value, use `Unit` as the success type. The non-generic `Result` helper only requires `using Esox.SharpAndRusty.Types;`:
 
 ```csharp
+using Esox.SharpAndRusty.Types;
+
+Result<Unit, Error> done = Result.Ok();
+Result<Unit, string> custom = Result.Ok<string>();
 Result<Unit, string> Validate(string input) =>
     string.IsNullOrEmpty(input)
         ? Result<Unit, string>.Err("Input cannot be empty")
-        : Result<Unit, string>.Ok(); // same as Ok(Unit.Value)
-
-// Also available on ExtendedResult
-ExtendedResult<Unit, string> done = ExtendedResult<Unit, string>.Ok();
+        : Result.Ok<string>();
 ```
 
-`Ok()` is only available when the success type is `Unit`; `Result<int, string>.Ok()` does not compile.
+The existing `Result<Unit, E>.Ok()` and `ExtendedResult<Unit, E>.Ok()` extension members remain available with `using Esox.SharpAndRusty.Extensions;`. They are only available for `Unit` success values.
 
-> **Note:** `Result<Unit, E>.Ok()` is an extension member, so it needs `using Esox.SharpAndRusty.Extensions;` in addition to
-> `using Esox.SharpAndRusty.Types;`. Without it you get error CS7036 ("There is no argument given that corresponds to the
-> required parameter 'value'"), because only `Ok(Unit value)` is visible. `ExtendedResult<Unit, E>.Ok()` has the same requirement.
+### Wrapping code that can throw
+
+```csharp
+using Esox.SharpAndRusty.Types;
+
+Result<int, Exception> parsed = Result.Try(() => int.Parse("42"));
+Result<int, Error> rich = Result.Try(() => int.Parse("42"), Error.FromException);
+Result<string, Error> contents = await Result.TryAsync(
+    () => File.ReadAllTextAsync(path, cancellationToken), Error.FromException, cancellationToken);
+```
+
+Without a mapper, `Try` and `TryAsync` return `Exception` errors; a mapper chooses another error type. Synchronous `Try` captures all exceptions, including cancellation. `TryAsync` propagates `OperationCanceledException`, checks its token before invoking the operation, and does not pass the token to or cancel the operation automatically. Mapper exceptions propagate. Existing `Result<T, E>.Try`, `TryExtensions`, and `ErrorExtensions` APIs remain available; notably `Result<T, E>.TryAsync` captures cancellation through its error handler rather than propagating it.
 
 ### Mapping with Code That Can Throw: `TryMap`
 
