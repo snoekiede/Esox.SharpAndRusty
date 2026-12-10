@@ -3,7 +3,15 @@
 All notable changes to the Esox.SharpAndRusty project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
-and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+---
+
+## [1.8.1] - 2026
+
+### Removed
+
+- **Breaking change:** Removed the obsolete experimental `Mutex<T>` and `RwLock<T>` types and their `MutexGuard<T>`, `ReadGuard<T>`, and `WriteGuard<T>` types. This removal occurs earlier than the 2.0.0 release previously announced and is a breaking change in a patch release. Use `lock` (or `System.Threading.Lock` on .NET 9+) for synchronous mutual exclusion, `SemaphoreSlim` for asynchronous mutual exclusion, or `ReaderWriterLockSlim` for synchronous reader-writer locking. These alternatives have different APIs and require callers to manage their own protected state and lock lifetime; do not hold `ReaderWriterLockSlim` across an `await`.
 
 ---
 

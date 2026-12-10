@@ -17,11 +17,6 @@ This directory contains detailed documentation for Esox.SharpAndRusty features.
 - `Option<T>` - For optional values
 - `Error` - Rich error type with context and metadata
 
-### Synchronization Primitives
-- `RwLock<T>` - Reader-writer lock inspired by Rust
-- `Mutex<T>` - Mutual exclusion lock
-- `Arc<T>` - Atomic reference counting
-
 ### Extensions
 - Collection extensions for Result and Option types
 - Async extensions for asynchronous operations
@@ -33,11 +28,6 @@ This directory contains detailed documentation for Esox.SharpAndRusty features.
 - **Result Pattern**: Type-safe error handling without exceptions
 - **Rich Error Type**: Context, metadata, and error chaining
 - **Circular Reference Protection**: Prevents infinite loops in error chains
-
-### Thread Safety
-- **Interior Mutability**: Safe shared mutable state with RwLock and Mutex
-- **Lock Guards**: RAII-style automatic lock release
-- **Configurable Recursion**: Optional support for recursive locks
 
 ### Functional Programming
 - **Pattern Matching**: Match, Map, Bind operations

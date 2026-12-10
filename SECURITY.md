@@ -1,5 +1,7 @@
 # Security Policy
 
+> **Version note:** The `Mutex<T>` and `RwLock<T>` APIs and their guards were removed in 1.8.1. Synchronization guidance below refers only to earlier releases; see the [changelog](CHANGELOG.md) for migration alternatives.
+
 ## Supported Versions
 
 We take security seriously and provide security updates for the following versions of Esox.SharpAndRusty:
@@ -23,11 +25,11 @@ We take security seriously and provide security updates for the following versio
 
 ---
 
-## ?? Experimental Features Security Notice
+## ?? Experimental Features Security Notice (Before 1.8.1)
 
 ### Mutex<T> and RwLock<T> - Experimental Status
 
-> **?? IMPORTANT**: The `Mutex<T>` and `RwLock<T>` types are **experimental features**. While they are thoroughly tested and follow security best practices, their APIs may change in future versions.
+> **?? IMPORTANT**: In releases before 1.8.1, the `Mutex<T>` and `RwLock<T>` types were experimental. They are no longer maintained and were removed in 1.8.1.
 
 **Security Considerations for Experimental Features:**
 
@@ -230,7 +232,7 @@ using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
 var result = await ProcessAsync(cts.Token);
 ```
 
-### Mutex<T> and RwLock<T> Security (Experimental)
+### Mutex<T> and RwLock<T> Security (Before 1.8.1)
 
 **Issue**: Improper use of concurrency primitives can lead to deadlocks, race conditions, or resource leaks.
 
@@ -315,12 +317,9 @@ var result2 = mutex2.TryLockTimeout(TimeSpan.FromSeconds(5));
 // All threads must lock mutex1 before mutex2
 ```
 
-**Experimental Status Note**:
-- Mutex<T> and RwLock<T> are currently experimental
-- API may change in future versions
-- Thorough testing recommended before production use
-- Report any deadlocks, race conditions, or unexpected behavior immediately
-- Security patches will be provided promptly for reported issues
+**Legacy Status Note**:
+- Mutex<T> and RwLock<T> were experimental and were removed in 1.8.1.
+- Migrate to the alternatives listed in the changelog.
 
 ### For Contributors
 
@@ -500,7 +499,7 @@ public static async Task<Result<T, Error>> TryAsync<T>(
 var message = error.GetFullMessage();  // Safe, even with cycles
 ```
 
-### 6. Mutex<T> and RwLock<T> Concurrency Safety (Experimental)
+### 6. Mutex<T> and RwLock<T> Concurrency Safety (Before 1.8.1)
 
 **Issue**: Improper use of concurrency primitives can lead to deadlocks, race conditions, or resource leaks.
 
@@ -599,7 +598,7 @@ guard.Value = result;  // Lock held minimally
    - Clear exception messages
    - No undefined behavior
 
-7. **Concurrency Safety (Mutex<T> and RwLock<T> - ?? Experimental)**
+7. **Concurrency Safety (Mutex<T> and RwLock<T> before 1.8.1)**
    - Explicit lock acquisition via Result types
    - Automatic lock release via IDisposable (RAII pattern)
    - Timeout support to prevent indefinite waiting
@@ -715,7 +714,7 @@ For non-security questions:
 - [ ] Test error handling paths
 - [ ] Review metadata contents
 
-**If using Mutex<T> or RwLock<T> (?? Experimental):**
+**If using Mutex<T> or RwLock<T> in a release before 1.8.1:**
 - [ ] ?? Understand experimental status and potential API changes
 - [ ] ?? Use in non-critical paths initially
 - [ ] ? Always use `using` statements with lock guards

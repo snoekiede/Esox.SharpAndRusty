@@ -191,46 +191,6 @@ Esox.SharpAndRusty.Extensions.ValidationExtensions.extension<T, E>(System.Collec
 Esox.SharpAndRusty.Extensions.ValidationExtensions.extension<T, E>(System.Collections.Generic.IEnumerable<Esox.SharpAndRusty.Types.Validation<T, E>!>!).Sequence() -> Esox.SharpAndRusty.Types.Validation<System.Collections.Generic.IEnumerable<T>!, E>!
 Esox.SharpAndRusty.Extensions.ValidationExtensions.extension<T, TResult, E>(Esox.SharpAndRusty.Types.Validation<System.Func<T, TResult>!, E>!)
 Esox.SharpAndRusty.Extensions.ValidationExtensions.extension<T, TResult, E>(Esox.SharpAndRusty.Types.Validation<System.Func<T, TResult>!, E>!).Apply(Esox.SharpAndRusty.Types.Validation<T, E>! validation) -> Esox.SharpAndRusty.Types.Validation<TResult, E>!
-Esox.SharpAndRusty.Sync.Mutex<T>
-Esox.SharpAndRusty.Sync.Mutex<T>.Dispose() -> void
-Esox.SharpAndRusty.Sync.Mutex<T>.IntoInner() -> T
-Esox.SharpAndRusty.Sync.Mutex<T>.IsDisposed.get -> bool
-Esox.SharpAndRusty.Sync.Mutex<T>.Lock() -> Esox.SharpAndRusty.Types.Result<Esox.SharpAndRusty.Sync.MutexGuard<T>!, Esox.SharpAndRusty.Types.Error!>
-Esox.SharpAndRusty.Sync.Mutex<T>.LockAsync(System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Esox.SharpAndRusty.Types.Result<Esox.SharpAndRusty.Sync.MutexGuard<T>!, Esox.SharpAndRusty.Types.Error!>>!
-Esox.SharpAndRusty.Sync.Mutex<T>.LockAsyncTimeout(System.TimeSpan timeout, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Esox.SharpAndRusty.Types.Result<Esox.SharpAndRusty.Sync.MutexGuard<T>!, Esox.SharpAndRusty.Types.Error!>>!
-Esox.SharpAndRusty.Sync.Mutex<T>.Mutex(T value) -> void
-Esox.SharpAndRusty.Sync.Mutex<T>.TryLock() -> Esox.SharpAndRusty.Types.Result<Esox.SharpAndRusty.Sync.MutexGuard<T>!, Esox.SharpAndRusty.Types.Error!>
-Esox.SharpAndRusty.Sync.Mutex<T>.TryLockTimeout(System.TimeSpan timeout) -> Esox.SharpAndRusty.Types.Result<Esox.SharpAndRusty.Sync.MutexGuard<T>!, Esox.SharpAndRusty.Types.Error!>
-Esox.SharpAndRusty.Sync.MutexGuard<T>
-Esox.SharpAndRusty.Sync.MutexGuard<T>.Dispose() -> void
-Esox.SharpAndRusty.Sync.MutexGuard<T>.Map<TResult>(System.Func<T, TResult>! mapper) -> TResult
-Esox.SharpAndRusty.Sync.MutexGuard<T>.Update(System.Func<T, T>! updater) -> void
-Esox.SharpAndRusty.Sync.MutexGuard<T>.Value.get -> T
-Esox.SharpAndRusty.Sync.MutexGuard<T>.Value.set -> void
-Esox.SharpAndRusty.Sync.ReadGuard<T>
-Esox.SharpAndRusty.Sync.ReadGuard<T>.Dispose() -> void
-Esox.SharpAndRusty.Sync.ReadGuard<T>.Map<TResult>(System.Func<T, TResult>! mapper) -> TResult
-Esox.SharpAndRusty.Sync.ReadGuard<T>.Value.get -> T
-Esox.SharpAndRusty.Sync.RwLock<T>
-Esox.SharpAndRusty.Sync.RwLock<T>.CurrentReadCount.get -> int
-Esox.SharpAndRusty.Sync.RwLock<T>.Dispose() -> void
-Esox.SharpAndRusty.Sync.RwLock<T>.IntoInner() -> Esox.SharpAndRusty.Types.Result<T, Esox.SharpAndRusty.Types.Error!>
-Esox.SharpAndRusty.Sync.RwLock<T>.IsDisposed.get -> bool
-Esox.SharpAndRusty.Sync.RwLock<T>.IsReadLockHeld.get -> bool
-Esox.SharpAndRusty.Sync.RwLock<T>.IsWriteLockHeld.get -> bool
-Esox.SharpAndRusty.Sync.RwLock<T>.Read() -> Esox.SharpAndRusty.Types.Result<Esox.SharpAndRusty.Sync.ReadGuard<T>!, Esox.SharpAndRusty.Types.Error!>
-Esox.SharpAndRusty.Sync.RwLock<T>.RwLock(T value, System.Threading.LockRecursionPolicy recursionPolicy = System.Threading.LockRecursionPolicy.NoRecursion) -> void
-Esox.SharpAndRusty.Sync.RwLock<T>.TryRead() -> Esox.SharpAndRusty.Types.Result<Esox.SharpAndRusty.Sync.ReadGuard<T>!, Esox.SharpAndRusty.Types.Error!>
-Esox.SharpAndRusty.Sync.RwLock<T>.TryReadTimeout(System.TimeSpan timeout) -> Esox.SharpAndRusty.Types.Result<Esox.SharpAndRusty.Sync.ReadGuard<T>!, Esox.SharpAndRusty.Types.Error!>
-Esox.SharpAndRusty.Sync.RwLock<T>.TryWrite() -> Esox.SharpAndRusty.Types.Result<Esox.SharpAndRusty.Sync.WriteGuard<T>!, Esox.SharpAndRusty.Types.Error!>
-Esox.SharpAndRusty.Sync.RwLock<T>.TryWriteTimeout(System.TimeSpan timeout) -> Esox.SharpAndRusty.Types.Result<Esox.SharpAndRusty.Sync.WriteGuard<T>!, Esox.SharpAndRusty.Types.Error!>
-Esox.SharpAndRusty.Sync.RwLock<T>.Write() -> Esox.SharpAndRusty.Types.Result<Esox.SharpAndRusty.Sync.WriteGuard<T>!, Esox.SharpAndRusty.Types.Error!>
-Esox.SharpAndRusty.Sync.WriteGuard<T>
-Esox.SharpAndRusty.Sync.WriteGuard<T>.Dispose() -> void
-Esox.SharpAndRusty.Sync.WriteGuard<T>.Map<TResult>(System.Func<T, TResult>! mapper) -> TResult
-Esox.SharpAndRusty.Sync.WriteGuard<T>.Update(System.Func<T, T>! updater) -> void
-Esox.SharpAndRusty.Sync.WriteGuard<T>.Value.get -> T
-Esox.SharpAndRusty.Sync.WriteGuard<T>.Value.set -> void
 Esox.SharpAndRusty.Types.Either<L, R>
 Esox.SharpAndRusty.Types.Either<L, R>.IsLeft.get -> bool
 Esox.SharpAndRusty.Types.Either<L, R>.IsRight.get -> bool
