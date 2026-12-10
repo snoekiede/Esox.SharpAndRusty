@@ -264,11 +264,15 @@ Esox.SharpAndRusty.Types.ExtendedResult<T, TE>.TryGetValue(out T value) -> bool
 Esox.SharpAndRusty.Types.ExtendedResult<T, TE>.UnwrapOr(T defaultValue) -> T
 Esox.SharpAndRusty.Types.ExtendedResult<T, TE>.UnwrapOrElse(System.Func<TE, T>! defaultFactory) -> T
 Esox.SharpAndRusty.Types.Option<T>
+Esox.SharpAndRusty.Types.Option<T>.HasValue.get -> bool
+Esox.SharpAndRusty.Types.Option<T>.IsEmpty.get -> bool
 Esox.SharpAndRusty.Types.Option<T>.None
 Esox.SharpAndRusty.Types.Option<T>.Some
 Esox.SharpAndRusty.Types.Option<T>.Some.Some(T Value) -> void
 Esox.SharpAndRusty.Types.Option<T>.Some.Value.get -> T
 Esox.SharpAndRusty.Types.Option<T>.Some.Value.init -> void
+Esox.SharpAndRusty.Types.Option<T>.UnwrapOr(T defaultValue) -> T
+Esox.SharpAndRusty.Types.Option<T>.UnwrapOrElse(System.Func<T>! defaultFactory) -> T
 Esox.SharpAndRusty.Types.Result<T, E>
 Esox.SharpAndRusty.Types.Result<T, E>.Equals(Esox.SharpAndRusty.Types.Result<T, E> other) -> bool
 Esox.SharpAndRusty.Types.Result<T, E>.ErrorOption() -> Esox.SharpAndRusty.Types.Option<E>!

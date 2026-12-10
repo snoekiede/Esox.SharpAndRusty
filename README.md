@@ -1,11 +1,11 @@
 ﻿# Esox.SharpAndRusty
 
-A production-focused C# library that brings Rust-inspired patterns to .NET, including `Result<T, E>` for type-safe error handling and `Option<T>` for representing optional values without null references.
+A production-focused C# library that brings Rust-inspired patterns to .NET, including `Result<T, E>` for type-safe error handling and `Option<T>` for representing optional values explicitly.
 
 ## Features
 
 - ✅ **Type-Safe Error Handling**: Explicitly represent success and failure states in your type signatures
-- ✅ **Option Type**: Rust-inspired `Option<T>` for representing optional values without null references
+- ✅ **Option Type**: Rust-inspired `Option<T>` for representing optional values explicitly
 - ✅ **Rust-Inspired API**: Familiar patterns for developers coming from Rust or functional programming
 - ✅ **Rich Error Type**: Rust-inspired `Error` type with context chaining, metadata, and error categorization
 - ✅ **Zero Overhead**: `Result<T,E>` is a `readonly struct` for minimal allocation pressure
@@ -329,7 +329,7 @@ _ = GetResult();
 
 ### Option<T> - Type-Safe Optional Values
 
-The `Option<T>` type represents an optional value - either `Some(value)` or `None`. This provides a type-safe alternative to nullable reference types and eliminates null reference exceptions.
+`Option<T>` represents either `Some(value)` or `None`. It remains a reference-type record to preserve existing pattern matching, so instances allocate and an `Option<T>` reference can itself be null. Explicit `new Option<T>.Some(null)` is present; implicit conversion of a null value produces `None`.
 
 #### Creating Options
 
@@ -1116,12 +1116,18 @@ Console.WriteLine(a == c);   // False — Success ≠ Failure
 
 ### `Option<T>` Type
 
-A type-safe way to represent optional values, eliminating null reference exceptions.
+A type-safe way to represent optional values explicitly.
 
 #### Creating Options
-- `new Option<T>.Some(T value)` - Creates an option containing a value
+- `new Option<T>.Some(T value)` - Creates an option containing a value, including null
 - `new Option<T>.None()` - Creates an empty option
-- `Option<T> opt = value` - Implicit conversion creates `Some(value)`
+- `Option<T> opt = value` - Implicit conversion creates `Some(value)`, or `None` for null
+
+#### Status and Fallbacks
+- `option.HasValue` / `option.IsEmpty` - Check the option state
+- `option.UnwrapOr(defaultValue)` - Return the value or a default
+- `option.UnwrapOrElse(defaultFactory)` - Return the value or invoke a parameterless fallback factory; a null factory throws even for `Some`
+- The existing `IsSome()`, `IsNone()`, `GetValueOrDefault`, and `GetValueOrElse` extensions remain available.
 
 #### Pattern Matching
 ```csharp
@@ -1440,14 +1446,14 @@ var message = result.Match(
 ## Benefits
 
 - ✅ **Explicit Error Handling**: Method signatures clearly communicate potential failures
-- ✅ **Type-Safe Optional Values**: `Option<T>` eliminates null reference exceptions
+- ✅ **Type-Safe Optional Values**: `Option<T>` makes absence explicit
 - ✅ **Type Safety**: Compile-time guarantees about error handling
 - ✅ **Rich Error Context**: Chain error context as failures propagate up the call stack
 - ✅ **Error Categorization**: 14 predefined error kinds for appropriate handling
 - ✅ **Performance**: Avoid exception overhead for expected failure cases
 - ✅ **Composability**: Easily chain operations with functional combinators
 - ✅ **Testability**: Easier to test both success and failure paths
-- ✅ **No Null References**: Use `Option<T>` and `Result<T, E>` to avoid `NullReferenceException`
+- ✅ **Explicit Absence**: Use `Option<T>` to model missing values without a null sentinel
 - ✅ **Better Code Flow**: Failures don't break the natural flow of your code
 - ✅ **Pattern Matching**: Leverage C# pattern matching for elegant value handling
 - ✅ **LINQ Integration**: Use familiar C# query syntax for error handling workflows

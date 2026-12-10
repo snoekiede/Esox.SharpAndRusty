@@ -7,6 +7,18 @@ and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2
 
 ---
 
+## [Unreleased]
+
+### Added
+
+- `Option<T>` now provides `HasValue` and `IsEmpty` properties and `UnwrapOr` and `UnwrapOrElse` methods, aligning its fallback naming with `Result<T, E>`. Existing `IsSome()`, `IsNone()`, `GetValueOrDefault`, and `GetValueOrElse` extensions remain available.
+
+### Changed
+
+- Kept `Option<T>` as a reference-type record for compatibility with its existing `Some`/`None` patterns; it is not allocation-free and references to it can be null.
+
+---
+
 ## [1.8.1] - 2026
 
 ### Removed
