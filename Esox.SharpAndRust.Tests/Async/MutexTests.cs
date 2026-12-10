@@ -864,29 +864,20 @@ public class MutexTests
     [Fact]
     public async Task LockAsyncTimeout_CancelledDuringWait_ReturnsInterruptedError()
     {
-        // Arrange
-        var mutex = new Mutex<int>(42);
-        var guard1 = await mutex.LockAsync();
-        var cts = new CancellationTokenSource();
-        var timeout = TimeSpan.FromSeconds(10);
+        using var mutex = new Mutex<int>(42);
+        var guardResult = await mutex.LockAsync();
+        Assert.True(guardResult.TryGetValue(out var guard));
+        using var heldGuard = guard;
+        using var cts = new CancellationTokenSource();
 
-        // Act - start timeout lock, then cancel
-        var lockTask = StartLockTimeoutAsync(mutex, timeout, cts.Token);
-        await Task.Delay(50, cts.Token);
+        var lockTask = mutex.LockAsyncTimeout(TimeSpan.FromSeconds(10), cts.Token);
+        Assert.False(lockTask.IsCompleted);
         await cts.CancelAsync();
-
         var result = await lockTask;
 
-        // Assert
-        Assert.True(result.IsFailure);
-        if (result.TryGetError(out var error))
-        {
-            Assert.Equal(ErrorKind.Interrupted, error.Kind);
-            Assert.Contains("cancel", error.Message, StringComparison.OrdinalIgnoreCase);
-        }
-
-        // Cleanup
-        if (guard1.TryGetValue(out var g1)) g1.Dispose();
+        Assert.True(result.TryGetError(out var error));
+        Assert.Equal(ErrorKind.Interrupted, error.Kind);
+        Assert.Contains("cancel", error.Message, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
