@@ -5,7 +5,7 @@ namespace Esox.SharpAndRusty.Analyzers.Tests;
 public class AnalyzerIntegrationTests
 {
     [Fact]
-    public void AnalyzerDemoProject_IsWiredForAnalyzerIntegration()
+    public async Task AnalyzerDemoProject_IsWiredForAnalyzerIntegration()
     {
         var solutionRoot = GetSolutionRoot();
         var demoProjectPath = Path.Combine(solutionRoot, "AnalyzerDemo", "AnalyzerDemo.csproj");
@@ -23,7 +23,7 @@ public class AnalyzerIntegrationTests
         Assert.Contains("GetValue();", demoSource);
         Assert.Contains("GetName();", demoSource);
 
-        var output = RunDotnetBuild(demoProjectPath);
+        var output = await RunDotnetBuild(demoProjectPath);
         Assert.Contains("Build succeeded", output);
     }
 
@@ -41,28 +41,46 @@ public class AnalyzerIntegrationTests
         throw new DirectoryNotFoundException("Could not locate solution root containing Esox.SharpAndRusty.slnx.");
     }
 
-    private static string RunDotnetBuild(string projectPath)
+    private static async Task<string> RunDotnetBuild(string projectPath)
     {
         var psi = new ProcessStartInfo
         {
             FileName = "dotnet",
-            Arguments = $"build \"{projectPath}\" -nologo",
+            Arguments = $"build \"{projectPath}\" -nologo -maxcpucount:1 -nodeReuse:false",
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             UseShellExecute = false,
             CreateNoWindow = true
         };
+        psi.Environment["MSBUILDDISABLENODEREUSE"] = "1";
 
         using var process =
             Process.Start(psi) ?? throw new InvalidOperationException("Failed to start dotnet process.");
+        using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(3));
+        var standardOutput = process.StandardOutput.ReadToEndAsync(timeout.Token);
+        var standardError = process.StandardError.ReadToEndAsync(timeout.Token);
 
-        var standardOutput = process.StandardOutput.ReadToEnd();
-        var standardError = process.StandardError.ReadToEnd();
+        try
+        {
+            await Task.WhenAll(process.WaitForExitAsync(timeout.Token), standardOutput, standardError);
+        }
+        catch (OperationCanceledException ex) when (timeout.IsCancellationRequested)
+        {
+            if (!process.HasExited)
+            {
+                try
+                {
+                    process.Kill(entireProcessTree: true);
+                }
+                catch (InvalidOperationException) when (process.HasExited)
+                {
+                }
+            }
 
-        process.WaitForExit();
+            throw new TimeoutException("dotnet build did not finish and close its output streams within 3 minutes.", ex);
+        }
 
-        var combinedOutput = standardOutput + Environment.NewLine + standardError;
-
+        var combinedOutput = await standardOutput + Environment.NewLine + await standardError;
         Assert.True(process.ExitCode == 0,
             $"dotnet build failed with exit code {process.ExitCode}.{Environment.NewLine}{combinedOutput}");
 
