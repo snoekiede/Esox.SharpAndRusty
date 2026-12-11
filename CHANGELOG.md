@@ -16,6 +16,10 @@ and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2
 
 ### Changed
 
+- **Breaking:** Uninitialized `Result<T, E>` values, including default array elements, throw `InvalidOperationException` when their state is inspected instead of presenting a failure with a default error. Create values with `Ok` or `Err` before use.
+- Corrected `TryGet` nullable annotations for `Result`, `ExtendedResult`, `Validation`, and `Either`. Explicit null payloads remain supported, so callers using nullable type arguments must check extracted values. `TraverseAsync` converts a null error (or null `ToString()` result) to an `Error` with message `null`.
+- The analyzer recognizes parenthesized awaited calls and documents that assignment or member access counts as use, not proof of handling.
+- CI audits dependencies, validates packaged analyzers and packages on every build, and publishes unsigned packages only via manual workflow dispatch on `main`.
 - Kept `Option<T>` as a reference-type record for compatibility with its existing `Some`/`None` patterns; it is not allocation-free and references to it can be null.
 
 ---

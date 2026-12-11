@@ -38,7 +38,7 @@ public abstract record Validation<T, E>
     /// </summary>
     /// <param name="value">When this method returns, contains the success value if present; otherwise, the default value.</param>
     /// <returns><c>true</c> if the validation succeeded; otherwise, <c>false</c>.</returns>
-    public bool TryGetValue([NotNullWhen(true)] out T? value)
+    public bool TryGetValue([MaybeNullWhen(false)] out T value)
     {
         if (this is Success success)
         {

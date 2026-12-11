@@ -72,6 +72,20 @@ public class ResultAsyncExtensionsTests
 
 
     [Fact]
+    public async Task AsyncMapAndBind_PreserveNullErrors()
+    {
+        var result = Result<int, string?>.Err(null);
+
+        var mapped = await result.MapAsync(x => Task.FromResult(x * 2));
+        var bound = await result.BindAsync(x => Task.FromResult(Result<int, string?>.Ok(x * 2)));
+
+        Assert.True(mapped.TryGetError(out var mappedError));
+        Assert.Null(mappedError);
+        Assert.True(bound.TryGetError(out var boundError));
+        Assert.Null(boundError);
+    }
+
+    [Fact]
     public async Task BindAsync_TaskResult_ChainsSuccessfully()
     {
         // Arrange
@@ -722,7 +736,7 @@ public class ResultAsyncExtensionsTests
 
         // Assert
         Assert.True(combined.IsSuccess);
-        combined.TryGetValue(out var values);
+        Assert.True(combined.TryGetValue(out var values));
         Assert.Empty(values);
     }
 
@@ -974,7 +988,7 @@ public class ResultAsyncExtensionsTests
 
         // Assert
         Assert.True(combined.IsSuccess);
-        combined.TryGetValue(out var values);
+        Assert.True(combined.TryGetValue(out var values));
         var actual = values.ToList();
         Assert.Equal(100, actual.Count);
         Assert.Equal(Enumerable.Range(0, 100), actual);

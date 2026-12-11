@@ -210,8 +210,8 @@ Esox.SharpAndRusty.Types.Either<L, R>.Right.Value.get -> R
 Esox.SharpAndRusty.Types.Either<L, R>.Right.Value.init -> void
 Esox.SharpAndRusty.Types.Either<L, R>.RightOption() -> Esox.SharpAndRusty.Types.Option<R>!
 Esox.SharpAndRusty.Types.Either<L, R>.Swap() -> Esox.SharpAndRusty.Types.Either<R, L>!
-Esox.SharpAndRusty.Types.Either<L, R>.TryGetLeft(out L? value) -> bool
-Esox.SharpAndRusty.Types.Either<L, R>.TryGetRight(out R? value) -> bool
+Esox.SharpAndRusty.Types.Either<L, R>.TryGetLeft(out L value) -> bool
+Esox.SharpAndRusty.Types.Either<L, R>.TryGetRight(out R value) -> bool
 Esox.SharpAndRusty.Types.Error
 Esox.SharpAndRusty.Types.Error.CaptureStackTrace(bool includeFileInfo = false) -> Esox.SharpAndRusty.Types.Error!
 Esox.SharpAndRusty.Types.Error.Equals(Esox.SharpAndRusty.Types.Error? other) -> bool
@@ -313,7 +313,7 @@ Esox.SharpAndRusty.Types.Validation<T, E>.Success.Value.init -> void
 Esox.SharpAndRusty.Types.Validation<T, E>.ToResult(System.Func<System.Collections.Immutable.ImmutableList<E>!, E>! errorCombiner) -> Esox.SharpAndRusty.Types.Result<T, E>
 Esox.SharpAndRusty.Types.Validation<T, E>.ToResultFirstError() -> Esox.SharpAndRusty.Types.Result<T, E>
 Esox.SharpAndRusty.Types.Validation<T, E>.TryGetErrors(out System.Collections.Immutable.ImmutableList<E>! errors) -> bool
-Esox.SharpAndRusty.Types.Validation<T, E>.TryGetValue(out T? value) -> bool
+Esox.SharpAndRusty.Types.Validation<T, E>.TryGetValue(out T value) -> bool
 override Esox.SharpAndRusty.Types.Either<L, R>.Left.ToString() -> string!
 override Esox.SharpAndRusty.Types.Either<L, R>.Right.ToString() -> string!
 override Esox.SharpAndRusty.Types.Either<L, R>.ToString() -> string!

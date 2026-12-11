@@ -198,6 +198,7 @@ public static class AsyncCollectionExtensions
         /// <remarks>
         ///     This operation short-circuits on the first <c>Err</c> returned by the selector.
         ///     Elements are processed sequentially to maintain order and enable short-circuiting.
+        ///     A null error, or an error whose <c>ToString()</c> returns null, is represented by the message <c>"null"</c>.
         /// </remarks>
         /// <example>
         ///     <code>
@@ -223,7 +224,8 @@ public static class AsyncCollectionExtensions
                 var result = await asyncSelector(item).ConfigureAwait(false);
                 if (result.TryGetValue(out var value))
                     values.Add(value);
-                else if (result.TryGetError(out var error)) return Result<IEnumerable<U>, Error>.Err(Error.New(error.ToString(), ErrorKind.Other));
+                else if (result.TryGetError(out var error))
+                    return Result<IEnumerable<U>, Error>.Err(Error.New(error?.ToString() ?? "null", ErrorKind.Other));
             }
 
             return Result<IEnumerable<U>, Error>.Ok(values);

@@ -70,8 +70,9 @@ public static class ResultAsyncExtensions
 
             if (!result.TryGetValue(out var value))
             {
-                result.TryGetError(out var error);
-                return Result<U, E>.Err(error);
+                if (result.TryGetError(out var error))
+                    return Result<U, E>.Err(error);
+                throw new InvalidOperationException("Result is neither success nor failure.");
             }
 
             var mappedValue = await asyncMapper(value).ConfigureAwait(false);
@@ -106,8 +107,9 @@ public static class ResultAsyncExtensions
 
             if (!result.TryGetValue(out var value))
             {
-                result.TryGetError(out var error);
-                return Result<U, E>.Err(error);
+                if (result.TryGetError(out var error))
+                    return Result<U, E>.Err(error);
+                throw new InvalidOperationException("Result is neither success nor failure.");
             }
 
             var bindResult = await asyncBinder(value).ConfigureAwait(false);

@@ -24,9 +24,9 @@ A production-focused C# library that brings Rust-inspired patterns to .NET, incl
 - ✅ **LINQ Query Syntax**: Full support for C# LINQ query comprehension with `from`, `select`, and more
 - ✅ **Collection Operations**: `Combine` and `Partition` for batch processing
 - ✅ **Full Async Support**: Async `Result<T, E>` composition with `MapAsync`, `BindAsync`, `EnsureAsync`, `TapAsync`, `OrElseAsync`, and `CombineAsync`, preserving any error type `E`
-- ✅ **Cancellation Support**: Async result operations accept `CancellationToken` and throw `OperationCanceledException` when cancellation is requested
-- ✅ **Multi-targeted**: Core and EF Core packages target .NET 8, .NET 9, and .NET 10; the analyzer targets .NET Standard 2.0
-- ✨ **Roslyn Analyzer**: Enforces proper Result/Option handling at compile-time (like Rust's `#[must_use]`)
+- ✅ **Cancellation Support**: Many async operations accept `CancellationToken`; cancellation behavior varies by API, as documented below
+- ✅ **Multi-targeted**: Core targets .NET 8–11, EF Core targets .NET 8–10, and the analyzer targets .NET Standard 2.0
+- ✨ **Roslyn Analyzer**: Warns about directly ignored Result/Option values; it does not prove complete handling
 
 ## Documentation
 
@@ -72,20 +72,18 @@ dotnet test Esox.SharpAndRusty.slnx
 
 ### Release validation
 
-The release validation workflow builds all configured target frameworks, runs the tests, scans dependencies for known vulnerabilities, and creates the NuGet packages:
+CI restores all test targets with dependency auditing, builds and tests Release, and packs the three packages. Audit warnings (including unavailable vulnerability data) fail restore. Publishing is a separate manual workflow dispatch on `main`; existing package versions are not skipped. The workflow currently produces unsigned assemblies.
 
 ```bash
-dotnet restore Esox.SharpAndRusty.slnx
-dotnet build Esox.SharpAndRusty.slnx --configuration Release
-dotnet test Esox.SharpAndRusty.slnx --configuration Release -p:ContinuousIntegrationBuild=true
-dotnet list Esox.SharpAndRusty.slnx package --vulnerable --include-transitive
-dotnet pack Esox.SharpAndRusty.slnx --configuration Release --no-build
+dotnet restore Esox.SharpAndRusty.slnx -p:ContinuousIntegrationBuild=true -p:NuGetAudit=true -p:NuGetAuditMode=all -p:WarningsAsErrors=NU1900%3BNU1901%3BNU1902%3BNU1903%3BNU1904%3BNU1905
+dotnet build Esox.SharpAndRusty.slnx --configuration Release --no-restore -p:ContinuousIntegrationBuild=true
+dotnet test Esox.SharpAndRusty.slnx --configuration Release --no-build --no-restore -p:ContinuousIntegrationBuild=true
 ```
 
-Assembly signing is optional for local builds. Configure a secure key path for signed releases:
+Core assembly signing is optional for local builds. To produce a signed core package locally, configure a secure key path:
 
 ```bash
-dotnet pack Esox.SharpAndRusty.slnx --configuration Release \
+dotnet pack Esox.SharpAndRusty/Esox.SharpAndRusty.csproj --configuration Release \
   -p:SignAssembly=true \
   -p:EsoxSigningKeyFile=/secure/path/Esox.SharpAndRusty.snk
 ```
@@ -293,7 +291,7 @@ public void ProcessData()
 - Help: https://github.com/snoekiede/Esox.SharpAndRusty/wiki/ESOX1002
 
 **ESOX1003**: Result must not be default-initialized
-- Triggered when: `default(Result<T, E>)`, the `default` literal, or `new Result<T, E>()` is used; such a value reports `IsFailure` with a null error
+- Triggered when: `default(Result<T, E>)`, the `default` literal, or `new Result<T, E>()` is used; accessing such a result's state throws `InvalidOperationException`. Array elements are also default-initialized; initialize them before use.
 - Severity: Warning (configurable)
 - Help: https://github.com/snoekiede/Esox.SharpAndRusty/wiki/ESOX1003
 

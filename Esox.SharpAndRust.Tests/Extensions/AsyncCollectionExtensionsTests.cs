@@ -305,6 +305,16 @@ public class AsyncCollectionExtensionsTests
     }
 
     [Fact]
+    public async Task TraverseAsync_Result_WithNullError_ReturnsDescriptiveError()
+    {
+        var result = await new[] { 1, 2 }.TraverseAsync<int, int, string?>(
+            _ => Task.FromResult(Result<int, string?>.Err(null)));
+
+        Assert.True(result.TryGetError(out var error));
+        Assert.Equal("null", error.Message);
+    }
+
+    [Fact]
     public async Task TraverseAsync_Result_ShortCircuits_OnFirstError()
     {
         // Arrange

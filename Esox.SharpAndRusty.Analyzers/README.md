@@ -70,9 +70,7 @@ public void Process()
 
 ### ESOX1003: Result must not be default-initialized
 
-`Result<T, E>` is a struct, so `default(Result<T, E>)` is always possible. Such a value reports `IsFailure == true`
-while its error is `default`, which is neither a real `Ok` nor a real `Err`. This analyzer warns on
-`default(Result<T, E>)`, the `default` literal converted to `Result<T, E>`, and `new Result<T, E>()`.
+`Result<T, E>` is a struct, so `default(Result<T, E>)` is always possible. In core 2.0 and later, accessing the state of an uninitialized result throws `InvalidOperationException`. Earlier core versions report failure with a default error instead. This analyzer warns on `default(Result<T, E>)`, the `default` literal converted to `Result<T, E>`, and `new Result<T, E>()`; it cannot detect every default value, such as uninitialized array elements.
 
 **❌ Bad:**
 
@@ -106,8 +104,7 @@ dotnet add package Esox.SharpAndRusty
 dotnet add package Esox.SharpAndRusty.Analyzers
 ```
 
-Once installed, the analyzer will start warning about unhandled Result and Option types immediately in your IDE and
-during builds.
+Once installed, the analyzer warns about directly ignored Result and Option return values in your IDE and during builds. It does not prove that values are handled: assigning a result to a variable, passing it to another method, or accessing a member counts as use. Generated code is not analyzed.
 
 ## Rationale
 

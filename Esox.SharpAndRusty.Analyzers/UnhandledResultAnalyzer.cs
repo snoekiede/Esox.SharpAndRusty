@@ -62,11 +62,11 @@ public class UnhandledResultAnalyzer : DiagnosticAnalyzer
     private static readonly DiagnosticDescriptor RuleDefaultResult = new(
         DiagnosticIdDefaultResult,
         "Result must not be default-initialized",
-        "default({0}) or new {0}() creates an invalid Result that reports IsFailure with a null error. Use Ok(...) or Err(...) instead.",
+        "default({0}) or new {0}() creates an uninitialized Result. Use Ok(...) or Err(...) instead.",
         Category,
         DiagnosticSeverity.Warning,
         true,
-        "A default-initialized Result<T, E> is neither a real Ok nor a real Err value: IsFailure is true but the error is default. Create results with Result<T, E>.Ok or Result<T, E>.Err.",
+        "A default-initialized Result<T, E> does not represent an explicitly created success or failure. Create results with Result<T, E>.Ok or Result<T, E>.Err.",
         "https://github.com/snoekiede/Esox.SharpAndRusty/wiki/ESOX1003");
 
     /// <summary>
@@ -197,18 +197,25 @@ public class UnhandledResultAnalyzer : DiagnosticAnalyzer
     private static bool TryGetAwaitExpression(InvocationExpressionSyntax invocation,
         out AwaitExpressionSyntax awaitExpression)
     {
-        SyntaxNode current = invocation;
+        SyntaxNode current = SkipParentheses(invocation);
         if (current.Parent is MemberAccessExpressionSyntax { Name.Identifier.ValueText: "ConfigureAwait" } access
             && access.Parent is InvocationExpressionSyntax configure)
-            current = configure;
+            current = SkipParentheses(configure);
 
         awaitExpression = current.Parent as AwaitExpressionSyntax;
         return awaitExpression != null;
     }
 
+    private static SyntaxNode SkipParentheses(SyntaxNode node)
+    {
+        while (node.Parent is ParenthesizedExpressionSyntax parenthesized)
+            node = parenthesized;
+        return node;
+    }
+
     private bool IsAwaitedResultUsed(AwaitExpressionSyntax awaitExpression)
     {
-        return awaitExpression.Parent is not ExpressionStatementSyntax;
+        return SkipParentheses(awaitExpression).Parent is not ExpressionStatementSyntax;
     }
 
     private bool IsResultOrOptionType(ITypeSymbol type, out bool isResult, out string typeName,

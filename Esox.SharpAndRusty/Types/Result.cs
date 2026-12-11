@@ -12,11 +12,18 @@ public readonly struct Result<T, E> : IEquatable<Result<T, E>>
 {
     private readonly T _value;
     private readonly E _error;
+    private readonly byte _state;
 
     /// <summary>
     ///     Gets a value indicating whether this result represents a successful operation.
     /// </summary>
-    public bool IsSuccess { get; }
+    /// <exception cref="InvalidOperationException">Thrown when this result was not initialized with Ok or Err.</exception>
+    public bool IsSuccess => _state switch
+    {
+        1 => true,
+        2 => false,
+        _ => throw new InvalidOperationException("Result is uninitialized. Use Ok or Err to create a result.")
+    };
 
     /// <summary>
     ///     Gets a value indicating whether this result represents a failed operation.
@@ -27,7 +34,7 @@ public readonly struct Result<T, E> : IEquatable<Result<T, E>>
     {
         _value = value;
         _error = error;
-        IsSuccess = isSuccess;
+        _state = isSuccess ? (byte)1 : (byte)2;
     }
 
     /// <summary>
@@ -84,7 +91,7 @@ public readonly struct Result<T, E> : IEquatable<Result<T, E>>
     ///     default value.
     /// </param>
     /// <returns>true if the result is successful; otherwise, false.</returns>
-    public bool TryGetValue([MaybeNullWhen(false), NotNullWhen(true)] out T value)
+    public bool TryGetValue([MaybeNullWhen(false)] out T value)
     {
         if (IsSuccess)
         {
@@ -104,7 +111,7 @@ public readonly struct Result<T, E> : IEquatable<Result<T, E>>
     ///     default value.
     /// </param>
     /// <returns>true if the result is a failure; otherwise, false.</returns>
-    public bool TryGetError([MaybeNullWhen(false), NotNullWhen(true)] out E error)
+    public bool TryGetError([MaybeNullWhen(false)] out E error)
     {
         if (IsFailure)
         {
