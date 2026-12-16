@@ -11,6 +11,7 @@ and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2
 
 ### Added
 
+- EF Core constraint-name extraction recognizes double-quoted names in provider messages, including PostgreSQL-style messages.
 - EF Core `ExecuteSafeAsync` supports inferred concrete context types, and `FindOrNoneAsync` supports single and composite primary keys using EF Core's tracked-entity lookup.
 - `DbError.ToError()` converts database errors to core errors with database classification and retry metadata.
 - `TryMapAsync` maps async mapper exceptions into typed errors on `Result` and `Task<Result>` while propagating cancellation.

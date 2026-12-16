@@ -159,10 +159,16 @@ public sealed record DbError(
 
         const string marker = "constraint '";
         var markerIndex = message.IndexOf(marker, StringComparison.OrdinalIgnoreCase);
+        var quote = '\'';
+        if (markerIndex < 0)
+        {
+            markerIndex = message.IndexOf("constraint \"", StringComparison.OrdinalIgnoreCase);
+            quote = '"';
+        }
         if (markerIndex < 0) return null;
 
         var start = markerIndex + marker.Length;
-        var end = message.IndexOf('\'', start);
+        var end = message.IndexOf(quote, start);
         if (end <= start) return null;
 
         return message[start..end];

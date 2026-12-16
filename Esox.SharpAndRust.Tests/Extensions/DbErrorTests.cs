@@ -33,6 +33,36 @@ public class DbErrorTests
     }
 
     [Theory]
+    [InlineData("duplicate key value violates unique constraint \"users_email_key\"", "users_email_key")]
+    [InlineData("violated CONSTRAINT \"fk_users\"", "fk_users")]
+    [InlineData("conflicted with constraint 'FK_Users'", "FK_Users")]
+    [InlineData("violated constraint \"\"", null)]
+    [InlineData("violated constraint \"unfinished'", null)]
+    [InlineData("violated constraint without a quoted name", null)]
+    public void FromException_ExtractsQuotedProviderConstraintNames(string message, string? expectedName)
+    {
+        var provider = new TestDbException(message, "23505", false);
+        var direct = DbError.FromException(provider);
+        var wrapper = new DbUpdateException("An error occurred while saving the entity changes.", provider);
+        var wrapped = DbError.FromException(wrapper);
+
+        Assert.Equal(DbErrorKind.ConstraintViolation, direct.Kind);
+        Assert.Equal(expectedName, direct.ConstraintName);
+        Assert.Equal(DbErrorKind.ConstraintViolation, wrapped.Kind);
+        Assert.Equal(expectedName, wrapped.ConstraintName);
+        Assert.Same(wrapper, wrapped.Exception);
+    }
+
+    [Fact]
+    public void FromException_ExtractsDoubleQuotedConstraintFromNonProviderInnerException()
+    {
+        var wrapper = new DbUpdateException("Save failed", new Exception("violated constraint \"fk_test\""));
+        var error = DbError.FromException(wrapper);
+        Assert.Equal(DbErrorKind.ConstraintViolation, error.Kind);
+        Assert.Equal("fk_test", error.ConstraintName);
+    }
+
+    [Theory]
     [InlineData(DbErrorKind.ConstraintViolation, ErrorKind.InvalidState)]
     [InlineData(DbErrorKind.ConcurrencyConflict, ErrorKind.InvalidState)]
     [InlineData(DbErrorKind.Timeout, ErrorKind.Timeout)]
