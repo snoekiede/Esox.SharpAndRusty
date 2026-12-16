@@ -12,12 +12,13 @@ and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2
 ### Added
 
 - Analyzer v2 adds opt-in ESOX1004 for potentially throwing `Result` / `ExtendedResult` extraction (`dotnet_diagnostic.ESOX1004.severity = warning`) and IDE fixes to scaffold `Match` or explicitly discard ignored values.
-- Opt-in `System.Text.Json` converters for `Result`, `Option`, `Either`, `Validation`, and `Error`, including closed-generic converters for source-generated and Native AOT applications. Error metadata preserves registered types; unsupported types are rejected.
+- Opt-in `System.Text.Json` converters for `Result`, `ExtendedResult`, `Option`, `Either`, `Validation`, and `Error`, including closed-generic converters for source-generated and Native AOT applications. Error metadata preserves registered types; unsupported types are rejected.
 - The non-generic `Result` helper provides `Ok()` / `Ok<E>()`, `Try`, and `TryAsync` without importing the extensions namespace. `Try` defaults to `Exception` errors; pass a mapper such as `Error.FromException` for other error types. Async cancellation propagates, with the supplied token checked before invocation. Existing entry points remain available.
 - `Option<T>` now provides `HasValue` and `IsEmpty` properties and `UnwrapOr` and `UnwrapOrElse` methods, aligning its fallback naming with `Result<T, E>`. Existing `IsSome()`, `IsNone()`, `GetValueOrDefault`, and `GetValueOrElse` extensions remain available.
 
 ### Changed
 
+- The JSON converter factory handles concrete ExtendedResult, Option, Either, and Validation cases using the same tagged format as their union types; deserialization into a concrete case rejects a different case.
 - Async collection operations validate null source collections and traversal selectors, including selectors supplied with empty collections, and throw `ArgumentNullException`.
 - Duplicate Option and Result extension aliases are obsolete and hidden from IntelliSense but remain callable. Use `UnwrapOr` / `UnwrapOrElse`, `Inspect` / `InspectErr` / `Tap`, and `ValueOption` instead; obsolete calls produce compiler warnings.
 - **Breaking:** Uninitialized `Result<T, E>` values, including default array elements, throw `InvalidOperationException` when their state is inspected instead of presenting a failure with a default error. Create values with `Ok` or `Err` before use.

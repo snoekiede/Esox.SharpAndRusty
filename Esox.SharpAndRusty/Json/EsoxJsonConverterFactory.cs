@@ -5,33 +5,47 @@ using Esox.SharpAndRusty.Types;
 
 namespace Esox.SharpAndRusty.Json;
 
-/// <summary>Creates converters for Esox result, option, validation, either and error types.</summary>
+/// <summary>Creates converters for Esox result, extended result, option, validation, either and error types.</summary>
 /// <remarks>Uses runtime generic construction. For trimming or Native AOT, register closed generic converters instead.</remarks>
 [RequiresDynamicCode("The factory creates closed generic converters at runtime. Register closed generic converters for Native AOT.")]
 [RequiresUnreferencedCode("The factory creates converters using reflection. Register closed generic converters when trimming.")]
 public sealed class EsoxJsonConverterFactory : JsonConverterFactory
 {
     /// <inheritdoc />
-    public override bool CanConvert(Type typeToConvert)
-    {
-        if (typeToConvert == typeof(Error)) return true;
-        if (!typeToConvert.IsGenericType) return false;
-        var definition = typeToConvert.GetGenericTypeDefinition();
-        return definition == typeof(Result<,>) || definition == typeof(Option<>) ||
-               definition == typeof(Validation<,>) || definition == typeof(Either<,>);
-    }
+    public override bool CanConvert(Type typeToConvert) =>
+        typeToConvert == typeof(Error) || GetUnionType(typeToConvert) is not null;
 
     /// <inheritdoc />
     public override JsonConverter CreateConverter(Type typeToConvert, JsonSerializerOptions options)
     {
         if (typeToConvert == typeof(Error)) return new ErrorJsonConverter();
-        if (!typeToConvert.IsGenericType) throw new NotSupportedException($"Unsupported type '{typeToConvert}'.");
-        var definition = typeToConvert.GetGenericTypeDefinition();
-        var converter = definition == typeof(Result<,>) ? typeof(ResultJsonConverter<,>) :
+        var unionType = GetUnionType(typeToConvert) ??
+            throw new NotSupportedException($"Unsupported type '{typeToConvert}'.");
+        var definition = unionType.GetGenericTypeDefinition();
+        var converterType = definition == typeof(Result<,>) ? typeof(ResultJsonConverter<,>) :
+            definition == typeof(ExtendedResult<,>) ? typeof(ExtendedResultJsonConverter<,>) :
             definition == typeof(Option<>) ? typeof(OptionJsonConverter<>) :
             definition == typeof(Validation<,>) ? typeof(ValidationJsonConverter<,>) :
-            definition == typeof(Either<,>) ? typeof(EitherJsonConverter<,>) :
-            throw new NotSupportedException($"Unsupported type '{typeToConvert}'.");
-        return (JsonConverter)Activator.CreateInstance(converter.MakeGenericType(typeToConvert.GetGenericArguments()))!;
+            typeof(EitherJsonConverter<,>);
+        var converter = (JsonConverter)Activator.CreateInstance(converterType.MakeGenericType(unionType.GetGenericArguments()))!;
+        if (typeToConvert == unionType) return converter;
+
+        var adapterType = typeof(UnionCaseJsonConverter<,>).MakeGenericType(unionType, typeToConvert);
+        return (JsonConverter)Activator.CreateInstance(adapterType, converter)!;
     }
+
+    private static Type? GetUnionType(Type type)
+    {
+        if (type.IsGenericType && IsUnionDefinition(type.GetGenericTypeDefinition())) return type;
+        var baseType = type.BaseType;
+        if (baseType is null || !baseType.IsGenericType || !type.IsSealed) return null;
+        var definition = baseType.GetGenericTypeDefinition();
+        return definition != typeof(Result<,>) && IsUnionDefinition(definition) &&
+               type.DeclaringType is { IsGenericType: true } declaringType &&
+               declaringType.GetGenericTypeDefinition() == definition ? baseType : null;
+    }
+
+    private static bool IsUnionDefinition(Type definition) =>
+        definition == typeof(Result<,>) || definition == typeof(ExtendedResult<,>) || definition == typeof(Option<>) ||
+        definition == typeof(Validation<,>) || definition == typeof(Either<,>);
 }

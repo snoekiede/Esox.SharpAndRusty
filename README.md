@@ -30,7 +30,7 @@ A production-focused C# library that brings Rust-inspired patterns to .NET, incl
 
 ## System.Text.Json
 
-Serialization is opt-in. In reflection-enabled applications, register `EsoxJsonConverterFactory` in `JsonSerializerOptions.Converters`. Serialize using the declared union type (for example, `Option<int>`, not `Option<int>.Some`).
+Serialization is opt-in. In reflection-enabled applications, register `EsoxJsonConverterFactory` in `JsonSerializerOptions.Converters`. It supports both union types and their concrete cases (for example, `Option<int>.Some`). Deserializing into a concrete case rejects a different case.
 
 ```csharp
 using System.Text.Json;
@@ -43,9 +43,9 @@ var json = JsonSerializer.Serialize(Result<int, string>.Ok(42), options);
 var result = JsonSerializer.Deserialize<Result<int, string>>(json, options);
 ```
 
-The fixed, case-sensitive wire format is `{ "case": "ok", "value": 42 }` (or `err`) for `Result`, `some` with a value or `none` without one for `Option`, `left`/`right` for `Either`, and `valid`/`invalid` for `Validation` (invalid values contain a non-empty error array). `Some(null)` is distinct from `None`. Outer null references remain JSON null. Unknown or duplicate union properties and malformed cases are rejected. Naming policies and custom converters apply to payloads, not the fixed envelope. `ExtendedResult` is not covered.
+The fixed, case-sensitive wire format is `{ "case": "ok", "value": 42 }` (or `err`) for `Result` and `ExtendedResult`, `some` with a value or `none` without one for `Option`, `left`/`right` for `Either`, and `valid`/`invalid` for `Validation` (invalid values contain a non-empty error array). `Some(null)` is distinct from `None`. Outer null references remain JSON null. Unknown or duplicate union properties and malformed cases are rejected. Naming policies and custom converters apply to payloads, not the fixed envelope.
 
-For Native AOT or trimming, **do not use the factory**: it constructs generic types dynamically. Register each closed converter (`ResultJsonConverter<T, E>`, `OptionJsonConverter<T>`, `EitherJsonConverter<L, R>`, `ValidationJsonConverter<T, E>`, and `ErrorJsonConverter`) in the options before creating a source-generated `JsonSerializerContext`. Include each union and payload type in the context. For example:
+For Native AOT or trimming, **do not use the factory**: it constructs generic types dynamically. Register each closed converter (`ResultJsonConverter<T, E>`, `ExtendedResultJsonConverter<T, TE>`, `OptionJsonConverter<T>`, `EitherJsonConverter<L, R>`, `ValidationJsonConverter<T, E>`, and `ErrorJsonConverter`) in the options before creating a source-generated `JsonSerializerContext`. Serialize using the declared union type rather than a concrete case, and include each union and payload type in the context. For example:
 
 ```csharp
 var options = new JsonSerializerOptions();

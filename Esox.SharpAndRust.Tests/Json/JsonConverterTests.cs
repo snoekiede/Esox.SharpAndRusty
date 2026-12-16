@@ -29,6 +29,55 @@ public class JsonConverterTests
     }
 
     [Fact]
+    public void Factory_RoundTripsExtendedResultAndConcreteCases()
+    {
+        var options = FactoryOptions();
+        ExtendedResult<int, string> success = ExtendedResult<int, string>.Ok(42);
+        ExtendedResult<int, string> failure = ExtendedResult<int, string>.Err("bad");
+        Assert.Equal("{\"case\":\"ok\",\"value\":42}", JsonSerializer.Serialize(success, options));
+        Assert.Equal("{\"case\":\"err\",\"value\":\"bad\"}", JsonSerializer.Serialize(failure, options));
+        Assert.Equal(success, JsonSerializer.Deserialize<ExtendedResult<int, string>>(JsonSerializer.Serialize(success, options), options));
+        Assert.Equal(failure, JsonSerializer.Deserialize<ExtendedResult<int, string>>(JsonSerializer.Serialize(failure, options), options));
+        AssertCase<ExtendedResult<int, string>, ExtendedResult<int, string>.Success>(new(42), "{\"case\":\"ok\",\"value\":42}", options);
+        AssertCase<ExtendedResult<int, string>, ExtendedResult<int, string>.Failure>(new("bad"), "{\"case\":\"err\",\"value\":\"bad\"}", options);
+        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<ExtendedResult<int, string>.Success>("{\"case\":\"err\",\"value\":\"bad\"}", options));
+        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<ExtendedResult<int, string>.Failure>("{\"case\":\"ok\",\"value\":42}", options));
+        Assert.Null(JsonSerializer.Deserialize<ExtendedResult<int, string>>("null", options));
+        Assert.Equal("null", JsonSerializer.Serialize<ExtendedResult<int, string>?>(null, options));
+    }
+
+    [Theory]
+    [InlineData("{}")]
+    [InlineData("{\"case\":\"ok\"}")]
+    [InlineData("{\"case\":\"err\"}")]
+    [InlineData("{\"case\":\"other\",\"value\":1}")]
+    [InlineData("{\"case\":\"ok\",\"case\":\"err\",\"value\":1}")]
+    [InlineData("{\"case\":\"ok\",\"value\":1,\"extra\":true}")]
+    [InlineData("{\"case\":\"ok\",\"value\":\"not a number\"}")]
+    public void ExtendedResult_InvalidJson_Throws(string json) =>
+        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<ExtendedResult<int, string>>(json, FactoryOptions()));
+
+    [Fact]
+    public void ExtendedResult_PreservesNestedAndNullPayloadsAndOptions()
+    {
+        var options = FactoryOptions();
+        options.NumberHandling = JsonNumberHandling.AllowReadingFromString | JsonNumberHandling.WriteAsString;
+        var nested = ExtendedResult<Option<int>, string>.Ok(new Option<int>.Some(42));
+        var json = JsonSerializer.Serialize(nested, options);
+        Assert.Equal("{\"case\":\"ok\",\"value\":{\"case\":\"some\",\"value\":\"42\"}}", json);
+        Assert.Equal(nested, JsonSerializer.Deserialize<ExtendedResult<Option<int>, string>>(json, options));
+        var success = ExtendedResult<string?, string?>.Ok(null);
+        var failure = ExtendedResult<string?, string?>.Err(null);
+        Assert.Equal("{\"case\":\"ok\",\"value\":null}", JsonSerializer.Serialize(success, options));
+        Assert.Equal("{\"case\":\"err\",\"value\":null}", JsonSerializer.Serialize(failure, options));
+        Assert.Equal(success, JsonSerializer.Deserialize<ExtendedResult<string?, string?>>(JsonSerializer.Serialize(success, options), options));
+        Assert.Equal(failure, JsonSerializer.Deserialize<ExtendedResult<string?, string?>>(JsonSerializer.Serialize(failure, options), options));
+        var error = Error.New("bad", ErrorKind.NotFound).WithMetadata("count", 3);
+        var typedFailure = ExtendedResult<int, Error>.Err(error);
+        Assert.Equal(typedFailure, JsonSerializer.Deserialize<ExtendedResult<int, Error>>(JsonSerializer.Serialize(typedFailure, options), options));
+    }
+
+    [Fact]
     public void Factory_RoundTripsEitherAndValidation()
     {
         var options = FactoryOptions();
@@ -42,6 +91,73 @@ public class JsonConverterTests
         var restored = JsonSerializer.Deserialize<Validation<int, string>>(JsonSerializer.Serialize(invalid, options), options);
         Assert.True(restored!.TryGetErrors(out var errors));
         Assert.Equal(new[] { "first", "second" }, errors);
+    }
+
+    [Fact]
+    public void Factory_ConcreteUnionCases_UseTaggedFormatAndRoundTrip()
+    {
+        var options = FactoryOptions();
+        AssertCase<Option<int>, Option<int>.Some>(new(42), "{\"case\":\"some\",\"value\":42}", options);
+        AssertCase<Option<int>, Option<int>.None>(new(), "{\"case\":\"none\"}", options);
+        AssertCase<Either<int, string>, Either<int, string>.Left>(new(42), "{\"case\":\"left\",\"value\":42}", options);
+        AssertCase<Either<int, string>, Either<int, string>.Right>(new("right"), "{\"case\":\"right\",\"value\":\"right\"}", options);
+        AssertCase<Validation<int, string>, Validation<int, string>.Success>(new(42), "{\"case\":\"valid\",\"value\":42}", options);
+        var failureJson = "{\"case\":\"invalid\",\"value\":[\"first\",\"second\"]}";
+        var failure = new Validation<int, string>.Failure(new[] { "first", "second" });
+        Assert.Equal(failureJson, JsonSerializer.Serialize(failure, options));
+        var restoredFailure = JsonSerializer.Deserialize<Validation<int, string>.Failure>(failureJson, options);
+        Assert.Equal(failure.Errors, restoredFailure!.Errors);
+        Assert.IsType<Validation<int, string>.Failure>(JsonSerializer.Deserialize<Validation<int, string>>(failureJson, options));
+    }
+
+    private static void AssertCase<TUnion, TCase>(TCase value, string expected, JsonSerializerOptions options)
+        where TCase : TUnion
+    {
+        var json = JsonSerializer.Serialize(value, options);
+        Assert.Equal(expected, json);
+        Assert.Equal(value, JsonSerializer.Deserialize<TCase>(json, options));
+        Assert.Equal(value, JsonSerializer.Deserialize<TUnion>(json, options));
+        Assert.Equal(expected, JsonSerializer.Serialize((object)value!, options));
+    }
+
+    [Fact]
+    public void Factory_ConcreteCases_RejectOtherCasesAndRespectOptions()
+    {
+        var options = FactoryOptions();
+        options.NumberHandling = JsonNumberHandling.AllowReadingFromString | JsonNumberHandling.WriteAsString;
+        var some = new Option<int>.Some(42);
+        Assert.Equal("{\"case\":\"some\",\"value\":\"42\"}", JsonSerializer.Serialize(some, options));
+        Assert.Equal(some, JsonSerializer.Deserialize<Option<int>.Some>("{\"case\":\"some\",\"value\":\"42\"}", options));
+        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<Option<int>.Some>("{\"case\":\"none\"}", options));
+        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<Option<int>.None>("{\"case\":\"some\",\"value\":1}", options));
+        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<Either<int, string>.Left>("{\"case\":\"right\",\"value\":\"x\"}", options));
+        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<Either<int, string>.Right>("{\"case\":\"left\",\"value\":1}", options));
+        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<Validation<int, string>.Success>("{\"case\":\"invalid\",\"value\":[\"x\"]}", options));
+        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<Validation<int, string>.Failure>("{\"case\":\"valid\",\"value\":1}", options));
+        Assert.Null(JsonSerializer.Deserialize<Option<int>.Some>("null", options));
+        Assert.Equal("null", JsonSerializer.Serialize<Option<int>.Some?>(null, options));
+        Assert.Null(JsonSerializer.Deserialize<Option<string?>.Some>("{\"case\":\"some\",\"value\":null}", options)!.Value);
+    }
+
+    [Fact]
+    public void Factory_ConcreteCasePropertiesAndNestedPayloads_RoundTrip()
+    {
+        var options = FactoryOptions();
+        var value = new ConcreteCaseContainer(new Option<Either<int, string>.Right>.Some(new("nested")));
+        var json = JsonSerializer.Serialize(value, options);
+        Assert.Equal("{\"Choice\":{\"case\":\"some\",\"value\":{\"case\":\"right\",\"value\":\"nested\"}}}", json);
+        Assert.Equal(value, JsonSerializer.Deserialize<ConcreteCaseContainer>(json, options));
+    }
+
+    private sealed record ConcreteCaseContainer(Option<Either<int, string>.Right>.Some Choice);
+
+    [Fact]
+    public void Factory_DoesNotClaimUnrelatedTypes()
+    {
+        var factory = new EsoxJsonConverterFactory();
+        Assert.False(factory.CanConvert(typeof(string)));
+        Assert.False(factory.CanConvert(typeof(List<int>)));
+        Assert.Throws<NotSupportedException>(() => factory.CreateConverter(typeof(List<int>), FactoryOptions()));
     }
 
     [Fact]
@@ -122,6 +238,7 @@ public class JsonConverterTests
     {
         var options = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
         options.Converters.Add(new ResultJsonConverter<Payload, string>());
+        options.Converters.Add(new ExtendedResultJsonConverter<Payload, string>());
         options.Converters.Add(new OptionJsonConverter<Payload>());
         options.Converters.Add(new ValidationJsonConverter<Payload, string>());
         options.Converters.Add(new EitherJsonConverter<Payload, string>());
@@ -131,6 +248,12 @@ public class JsonConverterTests
         var json = JsonSerializer.Serialize(result, context.ResultPayloadString);
         Assert.Contains("\"name\":\"hi\"", json);
         Assert.Equal(result, JsonSerializer.Deserialize(json, context.ResultPayloadString));
+        var extendedSuccess = ExtendedResult<Payload, string>.Ok(new Payload("extended"));
+        var extendedFailure = ExtendedResult<Payload, string>.Err("error");
+        var extendedJson = JsonSerializer.Serialize(extendedSuccess, context.ExtendedResultPayloadString);
+        Assert.Equal("{\"case\":\"ok\",\"value\":{\"name\":\"extended\"}}", extendedJson);
+        Assert.Equal(extendedSuccess, JsonSerializer.Deserialize(extendedJson, context.ExtendedResultPayloadString));
+        Assert.Equal(extendedFailure, JsonSerializer.Deserialize(JsonSerializer.Serialize(extendedFailure, context.ExtendedResultPayloadString), context.ExtendedResultPayloadString));
         var option = (Option<Payload>)new Option<Payload>.Some(new Payload("some"));
         Assert.Equal(option, JsonSerializer.Deserialize(JsonSerializer.Serialize(option, context.OptionPayload), context.OptionPayload));
         var either = (Either<Payload, string>)new Either<Payload, string>.Left(new Payload("left"));
@@ -148,6 +271,7 @@ public sealed record Payload(string Name);
 public readonly record struct MetadataValue(int Number);
 
 [JsonSerializable(typeof(Result<Payload, string>))]
+[JsonSerializable(typeof(ExtendedResult<Payload, string>))]
 [JsonSerializable(typeof(Option<Payload>))]
 [JsonSerializable(typeof(Either<Payload, string>))]
 [JsonSerializable(typeof(Validation<Payload, string>))]

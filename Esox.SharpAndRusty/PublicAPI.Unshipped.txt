@@ -198,6 +198,8 @@ Esox.SharpAndRusty.Json.ErrorJsonConverter.ErrorJsonConverter() -> void
 Esox.SharpAndRusty.Json.ErrorJsonConverter.ErrorJsonConverter(System.Collections.Generic.IReadOnlyDictionary<string!, System.Text.Json.Serialization.Metadata.JsonTypeInfo!>! metadataTypes) -> void
 Esox.SharpAndRusty.Json.EsoxJsonConverterFactory
 Esox.SharpAndRusty.Json.EsoxJsonConverterFactory.EsoxJsonConverterFactory() -> void
+Esox.SharpAndRusty.Json.ExtendedResultJsonConverter<T, TE>
+Esox.SharpAndRusty.Json.ExtendedResultJsonConverter<T, TE>.ExtendedResultJsonConverter() -> void
 Esox.SharpAndRusty.Json.OptionJsonConverter<T>
 Esox.SharpAndRusty.Json.OptionJsonConverter<T>.OptionJsonConverter() -> void
 Esox.SharpAndRusty.Json.ResultJsonConverter<T, E>
@@ -333,6 +335,8 @@ override Esox.SharpAndRusty.Json.ErrorJsonConverter.Read(ref System.Text.Json.Ut
 override Esox.SharpAndRusty.Json.ErrorJsonConverter.Write(System.Text.Json.Utf8JsonWriter! writer, Esox.SharpAndRusty.Types.Error! value, System.Text.Json.JsonSerializerOptions! options) -> void
 override Esox.SharpAndRusty.Json.EsoxJsonConverterFactory.CanConvert(System.Type! typeToConvert) -> bool
 override Esox.SharpAndRusty.Json.EsoxJsonConverterFactory.CreateConverter(System.Type! typeToConvert, System.Text.Json.JsonSerializerOptions! options) -> System.Text.Json.Serialization.JsonConverter!
+override Esox.SharpAndRusty.Json.ExtendedResultJsonConverter<T, TE>.Read(ref System.Text.Json.Utf8JsonReader reader, System.Type! typeToConvert, System.Text.Json.JsonSerializerOptions! options) -> Esox.SharpAndRusty.Types.ExtendedResult<T, TE>!
+override Esox.SharpAndRusty.Json.ExtendedResultJsonConverter<T, TE>.Write(System.Text.Json.Utf8JsonWriter! writer, Esox.SharpAndRusty.Types.ExtendedResult<T, TE>! value, System.Text.Json.JsonSerializerOptions! options) -> void
 override Esox.SharpAndRusty.Json.OptionJsonConverter<T>.Read(ref System.Text.Json.Utf8JsonReader reader, System.Type! typeToConvert, System.Text.Json.JsonSerializerOptions! options) -> Esox.SharpAndRusty.Types.Option<T>!
 override Esox.SharpAndRusty.Json.OptionJsonConverter<T>.Write(System.Text.Json.Utf8JsonWriter! writer, Esox.SharpAndRusty.Types.Option<T>! value, System.Text.Json.JsonSerializerOptions! options) -> void
 override Esox.SharpAndRusty.Json.ResultJsonConverter<T, E>.Read(ref System.Text.Json.Utf8JsonReader reader, System.Type! typeToConvert, System.Text.Json.JsonSerializerOptions! options) -> Esox.SharpAndRusty.Types.Result<T, E>

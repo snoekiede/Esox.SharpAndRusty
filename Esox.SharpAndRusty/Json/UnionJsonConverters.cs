@@ -50,6 +50,20 @@ internal static class UnionJson
     internal static JsonException InvalidCase() => new("Invalid union case or payload.");
 }
 
+internal sealed class UnionCaseJsonConverter<TUnion, TCase>(JsonConverter<TUnion> converter) : JsonConverter<TCase>
+    where TUnion : class
+    where TCase : TUnion
+{
+    public override TCase Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+    {
+        var value = converter.Read(ref reader, typeof(TUnion), options);
+        return value is TCase result ? result : throw new JsonException($"The union case is not '{typeToConvert}'.");
+    }
+
+    public override void Write(Utf8JsonWriter writer, TCase value, JsonSerializerOptions options) =>
+        converter.Write(writer, value, options);
+}
+
 /// <summary>Serializes a result as an object with a case and a value.</summary>
 public sealed class ResultJsonConverter<T, E> : JsonConverter<Result<T, E>>
 {
@@ -80,6 +94,43 @@ public sealed class ResultJsonConverter<T, E> : JsonConverter<Result<T, E>>
             UnionJson.Start(writer, "err");
             writer.WritePropertyName("value");
             UnionJson.WriteValue(writer, error, options);
+        }
+        writer.WriteEndObject();
+    }
+}
+
+/// <summary>Serializes an extended result as an object with a case and a value.</summary>
+public sealed class ExtendedResultJsonConverter<T, TE> : JsonConverter<ExtendedResult<T, TE>>
+{
+    /// <inheritdoc />
+    public override ExtendedResult<T, TE> Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+    {
+        using var document = JsonDocument.ParseValue(ref reader);
+        var (kind, value, hasValue) = UnionJson.Read(document.RootElement);
+        return (kind, hasValue) switch
+        {
+            ("ok", true) => ExtendedResult<T, TE>.Ok(UnionJson.ReadValue<T>(value, options)),
+            ("err", true) => ExtendedResult<T, TE>.Err(UnionJson.ReadValue<TE>(value, options)),
+            _ => throw UnionJson.InvalidCase()
+        };
+    }
+
+    /// <inheritdoc />
+    public override void Write(Utf8JsonWriter writer, ExtendedResult<T, TE> value, JsonSerializerOptions options)
+    {
+        switch (value)
+        {
+            case ExtendedResult<T, TE>.Success success:
+                UnionJson.Start(writer, "ok");
+                writer.WritePropertyName("value");
+                UnionJson.WriteValue(writer, success.Value, options);
+                break;
+            case ExtendedResult<T, TE>.Failure failure:
+                UnionJson.Start(writer, "err");
+                writer.WritePropertyName("value");
+                UnionJson.WriteValue(writer, failure.Error, options);
+                break;
+            default: throw UnionJson.InvalidCase();
         }
         writer.WriteEndObject();
     }
