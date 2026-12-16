@@ -18,7 +18,9 @@ public sealed class Error : IEquatable<Error>
 
     private readonly ImmutableDictionary<string, object>? _metadata;
 
-    private Error(string message, ErrorKind kind, Error? source, string? stackTrace,
+    internal ImmutableDictionary<string, object>? Metadata => _metadata;
+
+    internal Error(string message, ErrorKind kind, Error? source, string? stackTrace,
         ImmutableDictionary<string, object>? metadata)
     {
         Message = message ?? throw new ArgumentNullException(nameof(message));

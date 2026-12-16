@@ -13,6 +13,35 @@ public abstract record Option<T>
     }
 
     /// <summary>
+    ///     Gets whether this option contains a value, including a null value in an explicit <see cref="Some" />.
+    /// </summary>
+    public bool HasValue => this is Some;
+
+    /// <summary>
+    ///     Gets whether this option is empty.
+    /// </summary>
+    public bool IsEmpty => this is None;
+
+    /// <summary>
+    ///     Returns the contained value, or the specified default if this option is empty.
+    /// </summary>
+    /// <param name="defaultValue">The value to return when this option is empty.</param>
+    /// <returns>The contained value or the specified default.</returns>
+    public T UnwrapOr(T defaultValue) => this is Some some ? some.Value : defaultValue;
+
+    /// <summary>
+    ///     Returns the contained value, or invokes a factory if this option is empty.
+    /// </summary>
+    /// <param name="defaultFactory">The factory used when this option is empty.</param>
+    /// <returns>The contained value or the value produced by the factory.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="defaultFactory" /> is null.</exception>
+    public T UnwrapOrElse(Func<T> defaultFactory)
+    {
+        ArgumentNullException.ThrowIfNull(defaultFactory);
+        return this is Some some ? some.Value : defaultFactory();
+    }
+
+    /// <summary>
     ///     Implicitly converts a value of type <typeparamref name="T" /> to an <see cref="Option{T}.Some" />.
     ///     For reference types, null values are converted to <see cref="Option{T}.None" />.
     /// </summary>

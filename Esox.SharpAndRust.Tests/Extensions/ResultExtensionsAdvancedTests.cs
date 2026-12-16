@@ -258,7 +258,7 @@ public class ResultExtensionsAdvancedTests
 
         // Assert
         Assert.True(combined.IsSuccess);
-        combined.TryGetValue(out var values);
+        Assert.True(combined.TryGetValue(out var values));
         Assert.Empty(values);
     }
 

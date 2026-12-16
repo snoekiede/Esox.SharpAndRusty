@@ -6,6 +6,60 @@ namespace Esox.SharpAndRusty.Tests.Extensions;
 public class AsyncCollectionExtensionsTests
 {
     [Fact]
+    public async Task CollectionOperations_NullReceivers_ThrowArgumentNullException()
+    {
+        IEnumerable<Task<Option<int>>> optionTasks = null!;
+        IEnumerable<Task<Result<int, string>>> resultTasks = null!;
+        IEnumerable<int> source = null!;
+
+        Assert.Equal("taskEnumerable", (await Assert.ThrowsAsync<ArgumentNullException>(() => optionTasks.SequenceAsync())).ParamName);
+        Assert.Equal("taskEnumerable", (await Assert.ThrowsAsync<ArgumentNullException>(() => optionTasks.CollectSomeAsync())).ParamName);
+        Assert.Equal("resultTasks", (await Assert.ThrowsAsync<ArgumentNullException>(() => resultTasks.SequenceAsync())).ParamName);
+        Assert.Equal("resultTasks", (await Assert.ThrowsAsync<ArgumentNullException>(() => resultTasks.CollectOkAsync())).ParamName);
+        Assert.Equal("resultTasks", (await Assert.ThrowsAsync<ArgumentNullException>(() => resultTasks.CollectErrAsync())).ParamName);
+        Assert.Equal("resultTasks", (await Assert.ThrowsAsync<ArgumentNullException>(() => resultTasks.PartitionResultsAsync())).ParamName);
+        Assert.Equal("source", (await Assert.ThrowsAsync<ArgumentNullException>(() => source.TraverseAsync<int, int>(_ => Task.FromResult<Option<int>>(new Option<int>.Some(1))))).ParamName);
+        Assert.Equal("source", (await Assert.ThrowsAsync<ArgumentNullException>(() => source.TraverseParallelAsync<int, int>(_ => Task.FromResult<Option<int>>(new Option<int>.Some(1))))).ParamName);
+        Assert.Equal("source", (await Assert.ThrowsAsync<ArgumentNullException>(() => source.TraverseAsync<int, int, string>(_ => Task.FromResult(Result<int, string>.Ok(1))))).ParamName);
+        Assert.Equal("source", (await Assert.ThrowsAsync<ArgumentNullException>(() => source.TraverseParallelAsync<int, int, string>(_ => Task.FromResult(Result<int, string>.Ok(1))))).ParamName);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TraverseOperations_NullSelector_ThrowsForEmptyAndNonEmptySources(bool empty)
+    {
+        var source = empty ? Array.Empty<int>() : new[] { 1 };
+        Func<int, Task<Option<int>>> optionSelector = null!;
+        Func<int, Task<Result<int, string>>> resultSelector = null!;
+
+        Assert.Equal("asyncSelector", (await Assert.ThrowsAsync<ArgumentNullException>(() => source.TraverseAsync(optionSelector))).ParamName);
+        Assert.Equal("asyncSelector", (await Assert.ThrowsAsync<ArgumentNullException>(() => source.TraverseParallelAsync(optionSelector))).ParamName);
+        Assert.Equal("asyncSelector", (await Assert.ThrowsAsync<ArgumentNullException>(() => source.TraverseAsync(resultSelector))).ParamName);
+        Assert.Equal("asyncSelector", (await Assert.ThrowsAsync<ArgumentNullException>(() => source.TraverseParallelAsync(resultSelector))).ParamName);
+    }
+
+    [Fact]
+    public async Task TraverseOperations_EmptySource_ReturnsEmptySuccessWithoutCallingSelector()
+    {
+        var source = Array.Empty<int>();
+        Task<Option<int>> OptionSelector(int _) => throw new InvalidOperationException("Selector must not run.");
+        Task<Result<int, string>> ResultSelector(int _) => throw new InvalidOperationException("Selector must not run.");
+
+        var option = Assert.IsType<Option<IEnumerable<int>>.Some>(await source.TraverseAsync(OptionSelector));
+        var parallelOption = Assert.IsType<Option<IEnumerable<int>>.Some>(await source.TraverseParallelAsync(OptionSelector));
+        var result = await source.TraverseAsync(ResultSelector);
+        var parallelResult = await source.TraverseParallelAsync(ResultSelector);
+
+        Assert.Empty(option.Value);
+        Assert.Empty(parallelOption.Value);
+        Assert.True(result.TryGetValue(out var values));
+        Assert.Empty(values);
+        Assert.True(parallelResult.TryGetValue(out var parallelValues));
+        Assert.Empty(parallelValues);
+    }
+
+    [Fact]
     public async Task SequenceAsync_Option_AllSome_ReturnsSomeWithAllValues()
     {
         // Arrange
@@ -305,6 +359,16 @@ public class AsyncCollectionExtensionsTests
     }
 
     [Fact]
+    public async Task TraverseAsync_Result_WithNullError_PreservesNull()
+    {
+        var result = await new[] { 1, 2 }.TraverseAsync<int, int, string?>(
+            _ => Task.FromResult(Result<int, string?>.Err(null)));
+
+        Assert.True(result.TryGetError(out var error));
+        Assert.Null(error);
+    }
+
+    [Fact]
     public async Task TraverseAsync_Result_ShortCircuits_OnFirstError()
     {
         // Arrange
@@ -369,6 +433,57 @@ public class AsyncCollectionExtensionsTests
         Assert.True(result.IsFailure);
     }
 
+
+    [Fact]
+    public async Task ResultOperations_PreserveOriginalErrorAndFirstInputOrder()
+    {
+        var first = new object();
+        var second = new object();
+        var tasks = new[]
+        {
+            Task.FromResult(Result<int, object>.Ok(1)),
+            Task.FromResult(Result<int, object>.Err(first)),
+            Task.FromResult(Result<int, object>.Err(second))
+        };
+
+        Result<IEnumerable<int>, object> sequence = await tasks.SequenceAsync();
+        Result<IEnumerable<int>, object> traverse = await new[] { 0, 1, 2 }.TraverseAsync<int, int, object>(i => tasks[i]);
+        Result<IEnumerable<int>, object> parallel = await new[] { 0, 1, 2 }.TraverseParallelAsync<int, int, object>(i => tasks[i]);
+
+        Assert.True(sequence.TryGetError(out var sequenceError));
+        Assert.Same(first, sequenceError);
+        Assert.True(traverse.TryGetError(out var traverseError));
+        Assert.Same(first, traverseError);
+        Assert.True(parallel.TryGetError(out var parallelError));
+        Assert.Same(first, parallelError);
+    }
+
+    [Fact]
+    public async Task ResultOperations_PreserveNullErrors()
+    {
+        var tasks = new[] { Task.FromResult(Result<int, string?>.Err(null)) };
+
+        var sequence = await tasks.SequenceAsync();
+        var parallel = await new[] { 1 }.TraverseParallelAsync<int, int, string?>(_ => tasks[0]);
+
+        Assert.True(sequence.TryGetError(out var sequenceError));
+        Assert.Null(sequenceError);
+        Assert.True(parallel.TryGetError(out var parallelError));
+        Assert.Null(parallelError);
+    }
+
+    [Fact]
+    public async Task ResultOperations_WithCancellation_PropagateCancellation()
+    {
+        using var cts = new CancellationTokenSource();
+        await cts.CancelAsync();
+        var tasks = new[] { Task.FromResult(Result<int, string>.Ok(1)) };
+        var numbers = new[] { 1 };
+
+        await Assert.ThrowsAsync<OperationCanceledException>(() => tasks.SequenceAsync(cts.Token));
+        await Assert.ThrowsAsync<OperationCanceledException>(() => numbers.TraverseAsync<int, int, string>(_ => tasks[0], cts.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => numbers.TraverseParallelAsync<int, int, string>(_ => tasks[0], cancellationToken: cts.Token));
+    }
 
     [Fact]
     public async Task CollectOkAsync_MixedResults_ReturnsOnlyOkValues()

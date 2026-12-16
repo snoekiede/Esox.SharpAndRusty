@@ -37,7 +37,7 @@ public abstract record Either<L, R>
     /// </summary>
     /// <param name="value">When this method returns, contains the Left value if present; otherwise, the default value.</param>
     /// <returns><c>true</c> if the Either contains a Left value; otherwise, <c>false</c>.</returns>
-    public bool TryGetLeft([NotNullWhen(true)] out L? value)
+    public bool TryGetLeft([MaybeNullWhen(false)] out L value)
     {
         if (this is Left left)
         {
@@ -54,7 +54,7 @@ public abstract record Either<L, R>
     /// </summary>
     /// <param name="value">When this method returns, contains the Right value if present; otherwise, the default value.</param>
     /// <returns><c>true</c> if the Either contains a Right value; otherwise, <c>false</c>.</returns>
-    public bool TryGetRight([NotNullWhen(true)] out R? value)
+    public bool TryGetRight([MaybeNullWhen(false)] out R value)
     {
         if (this is Right right)
         {

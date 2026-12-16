@@ -171,6 +171,49 @@ public class ValidationTests
 
 
     [Fact]
+    public void Match_Actions_ExecutesOnlySuccessWithValue()
+    {
+        var validation = Validation<int, string>.Valid(42);
+        var value = 0;
+        var failureCalls = 0;
+
+        validation.Match(v => { value = v; }, _ => { failureCalls++; });
+
+        Assert.Equal(42, value);
+        Assert.Equal(0, failureCalls);
+    }
+
+    [Fact]
+    public void Match_Actions_ExecutesOnlyFailureWithAllErrors()
+    {
+        var validation = Validation<int, string>.Invalid(["first", "second"]);
+        var successCalls = 0;
+        ImmutableList<string>? received = null;
+
+        validation.Match(_ => { successCalls++; }, errors => { received = errors; });
+
+        Assert.Equal(0, successCalls);
+        Assert.NotNull(received);
+        Assert.Equal(new[] { "first", "second" }, received);
+        Assert.Same(Assert.IsType<Validation<int, string>.Failure>(validation).Errors, received);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Match_Actions_RejectsNullHandlersBeforeDispatch(bool isSuccess)
+    {
+        var validation = isSuccess ? Validation<int, string>.Valid(1) : Validation<int, string>.Invalid("error");
+        var calls = 0;
+        Action<int> onSuccess = _ => calls++;
+        Action<ImmutableList<string>> onFailure = _ => calls++;
+
+        Assert.Equal("onSuccess", Assert.Throws<ArgumentNullException>(() => validation.Match(null!, onFailure)).ParamName);
+        Assert.Equal("onFailure", Assert.Throws<ArgumentNullException>(() => validation.Match(onSuccess, null!)).ParamName);
+        Assert.Equal(0, calls);
+    }
+
+    [Fact]
     public void Map_WithSuccess_TransformsValue()
     {
         // Arrange

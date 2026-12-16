@@ -46,7 +46,7 @@ public static class ValidationExtensions
         Validation<T3, E> validation3,
         Func<T1, T2, T3, TResult> combiner)
     {
-        ArgumentNullException.ThrowIfNull(combiner,nameof(combiner));
+        ArgumentNullException.ThrowIfNull(combiner);
 
         var errors = ImmutableList<E>.Empty;
 
@@ -104,7 +104,7 @@ public static class ValidationExtensions
         Validation<T4, E> validation4,
         Func<T1, T2, T3, T4, TResult> combiner)
     {
-        ArgumentNullException.ThrowIfNull(combiner,nameof(combiner));
+        ArgumentNullException.ThrowIfNull(combiner);
 
         var errors = ImmutableList<E>.Empty;
         var values = new List<object?>();
@@ -185,7 +185,7 @@ public static class ValidationExtensions
         public Validation<TResult, E> Bind<TResult>(
             Func<T, Validation<TResult, E>> binder)
         {
-            ArgumentNullException.ThrowIfNull(binder,nameof(binder));
+            ArgumentNullException.ThrowIfNull(binder);
 
             return validation switch
             {
@@ -202,7 +202,7 @@ public static class ValidationExtensions
         public Validation<T, E> OnSuccess(
             Action<T> action)
         {
-            ArgumentNullException.ThrowIfNull(action,nameof(action));
+            ArgumentNullException.ThrowIfNull(action);
 
             if (validation is Validation<T, E>.Success success) action(success.Value);
 
@@ -215,7 +215,7 @@ public static class ValidationExtensions
         public Validation<T, E> OnFailure(
             Action<ImmutableList<E>> action)
         {
-            if (action is null) throw new ArgumentNullException(nameof(action));
+            ArgumentNullException.ThrowIfNull(action);
 
             if (validation is Validation<T, E>.Failure failure) action(failure.Errors);
 

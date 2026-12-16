@@ -321,6 +321,30 @@ public class TestClass
         }
 
         [Fact]
+        public async Task ParenthesizedAwaitedResults_ReportsDiagnostics()
+        {
+            var test = @"
+using System.Threading.Tasks;
+using Esox.SharpAndRusty.Types;
+public class TestClass
+{
+    public Task<Result<int, string>> GetUserAsync() => default!;
+    public async Task TestMethod()
+    {
+        await ({|#0:GetUserAsync()|});
+        await (({|#1:GetUserAsync()|}).ConfigureAwait(false));
+        var used = await (GetUserAsync());
+        _ = await (GetUserAsync());
+    }
+}";
+
+            var expected = Enumerable.Range(0, 2).Select(i =>
+                new DiagnosticResult(UnhandledResultAnalyzer.DiagnosticIdResult, DiagnosticSeverity.Warning)
+                    .WithLocation(i).WithArguments("Result", "int", "string", "GetUserAsync")).ToArray();
+            await VerifyAnalyzerAsync(test, expected);
+        }
+
+        [Fact]
         public async Task UnrelatedResultType_DoesNotReportDiagnostic()
         {
             var test = @"

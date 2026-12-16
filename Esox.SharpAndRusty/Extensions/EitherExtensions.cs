@@ -20,7 +20,7 @@ public static class EitherExtensions
         public Either<L, R2> BindRight<R2>(
             Func<R, Either<L, R2>> binder)
         {
-            ArgumentNullException.ThrowIfNull(binder, nameof(binder));
+            ArgumentNullException.ThrowIfNull(binder);
 
             return either switch
             {
@@ -41,7 +41,7 @@ public static class EitherExtensions
         public Either<L2, R> BindLeft<L2>(
             Func<L, Either<L2, R>> binder)
         {
-            if (binder is null) throw new ArgumentNullException(nameof(binder));
+            ArgumentNullException.ThrowIfNull(binder);
 
             return either switch
             {
@@ -60,7 +60,7 @@ public static class EitherExtensions
         /// <returns>The original either for method chaining.</returns>
         public Either<L, R> IfLeft(Action<L> action)
         {
-            if (action is null) throw new ArgumentNullException(nameof(action));
+            ArgumentNullException.ThrowIfNull(action);
 
             if (either is Either<L, R>.Left left) action(left.Value);
 
@@ -76,7 +76,7 @@ public static class EitherExtensions
         /// <returns>The original either for method chaining.</returns>
         public Either<L, R> IfRight(Action<R> action)
         {
-            if (action is null) throw new ArgumentNullException(nameof(action));
+            ArgumentNullException.ThrowIfNull(action);
 
             if (either is Either<L, R>.Right right) action(right.Value);
 

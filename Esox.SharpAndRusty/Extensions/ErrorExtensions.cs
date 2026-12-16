@@ -23,7 +23,7 @@ public static class ErrorExtensions
         }    
     }
     
-
+    
     /// <summary>
     ///     Executes an operation and converts any exception to an Error.
     ///     Similar to Result.Try but specifically for Error type.
@@ -284,8 +284,7 @@ public static class ErrorExtensions
         public async Task<Result<T, Error>> WithMetadataAsync<TValue>(string key, TValue value,
             CancellationToken cancellationToken = default) where TValue : struct
         {
-            ArgumentNullException.ThrowIfNull(value, nameof(value));
-            ArgumentNullException.ThrowIfNull(key, nameof(key));
+            ArgumentNullException.ThrowIfNull(key);
 
             var res = await result.ConfigureAwait(false);
             cancellationToken.ThrowIfCancellationRequested();

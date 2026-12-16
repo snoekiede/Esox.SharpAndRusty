@@ -1,11 +1,11 @@
 ﻿# Esox.SharpAndRusty
 
-A production-focused C# library that brings Rust-inspired patterns to .NET, including `Result<T, E>` for type-safe error handling and `Option<T>` for representing optional values without null references.
+A production-focused C# library that brings Rust-inspired patterns to .NET, including `Result<T, E>` for type-safe error handling and `Option<T>` for representing optional values explicitly.
 
 ## Features
 
 - ✅ **Type-Safe Error Handling**: Explicitly represent success and failure states in your type signatures
-- ✅ **Option Type**: Rust-inspired `Option<T>` for representing optional values without null references
+- ✅ **Option Type**: Rust-inspired `Option<T>` for representing optional values explicitly
 - ✅ **Rust-Inspired API**: Familiar patterns for developers coming from Rust or functional programming
 - ✅ **Rich Error Type**: Rust-inspired `Error` type with context chaining, metadata, and error categorization
 - ✅ **Zero Overhead**: `Result<T,E>` is a `readonly struct` for minimal allocation pressure
@@ -24,11 +24,43 @@ A production-focused C# library that brings Rust-inspired patterns to .NET, incl
 - ✅ **LINQ Query Syntax**: Full support for C# LINQ query comprehension with `from`, `select`, and more
 - ✅ **Collection Operations**: `Combine` and `Partition` for batch processing
 - ✅ **Full Async Support**: Async `Result<T, E>` composition with `MapAsync`, `BindAsync`, `EnsureAsync`, `TapAsync`, `OrElseAsync`, and `CombineAsync`, preserving any error type `E`
-- ✅ **Cancellation Support**: Async result operations accept `CancellationToken` and throw `OperationCanceledException` when cancellation is requested
-- ✅ **Multi-targeted**: Core and EF Core packages target .NET 8, .NET 9, and .NET 10; the analyzer targets .NET Standard 2.0
-- ✨ **Roslyn Analyzer**: Enforces proper Result/Option handling at compile-time (like Rust's `#[must_use]`)
-- 🧪 **Experimental: Mutex<T>**: Rust-inspired mutual exclusion primitive with Result-based locking, safe async disposal, and cooperative cancellation (works in both sync and async contexts)
-- 🧪 **Experimental: RwLock<T>**: Rust-inspired reader-writer lock for shared data access (synchronous only — **guards must not be held across an `await`**)
+- ✅ **Cancellation Support**: Many async operations accept `CancellationToken`; cancellation behavior varies by API, as documented below
+- ✅ **Multi-targeted**: Core targets .NET 8–11, EF Core targets .NET 8–10, and the analyzer targets .NET Standard 2.0
+- ✨ **Roslyn Analyzer**: Warns about directly ignored Result/Option values; it does not prove complete handling
+
+## System.Text.Json
+
+Serialization is opt-in. In reflection-enabled applications, register `EsoxJsonConverterFactory` in `JsonSerializerOptions.Converters`. It supports both union types and their concrete cases (for example, `Option<int>.Some`). Deserializing into a concrete case rejects a different case.
+
+```csharp
+using System.Text.Json;
+using Esox.SharpAndRusty.Json;
+using Esox.SharpAndRusty.Types;
+
+var options = new JsonSerializerOptions();
+options.Converters.Add(new EsoxJsonConverterFactory());
+var json = JsonSerializer.Serialize(Result<int, string>.Ok(42), options);
+var result = JsonSerializer.Deserialize<Result<int, string>>(json, options);
+```
+
+The fixed, case-sensitive wire format is `{ "case": "ok", "value": 42 }` (or `err`) for `Result` and `ExtendedResult`, `some` with a value or `none` without one for `Option`, `left`/`right` for `Either`, and `valid`/`invalid` for `Validation` (invalid values contain a non-empty error array). `Some(null)` is distinct from `None`. Outer null references remain JSON null. Unknown or duplicate union properties and malformed cases are rejected. Naming policies and custom converters apply to payloads, not the fixed envelope.
+
+For Native AOT or trimming, **do not use the factory**: it constructs generic types dynamically. Register each closed converter (`ResultJsonConverter<T, E>`, `ExtendedResultJsonConverter<T, TE>`, `OptionJsonConverter<T>`, `EitherJsonConverter<L, R>`, `ValidationJsonConverter<T, E>`, and `ErrorJsonConverter`) in the options before creating a source-generated `JsonSerializerContext`. Serialize using the declared union type rather than a concrete case, and include each union and payload type in the context. For example:
+
+```csharp
+var options = new JsonSerializerOptions();
+options.Converters.Add(new ResultJsonConverter<int, string>());
+var context = new AppJsonContext(options);
+var json = JsonSerializer.Serialize(Result<int, string>.Ok(42), context.ResultInt32String);
+var result = JsonSerializer.Deserialize(json, context.ResultInt32String);
+
+[JsonSerializable(typeof(Result<int, string>))]
+[JsonSerializable(typeof(int))]
+[JsonSerializable(typeof(string))]
+internal partial class AppJsonContext : JsonSerializerContext { }
+```
+
+Import `System.Text.Json.Serialization` for the context and attribute. `Error` is represented by `message`, numeric `kind`, `source`, and `metadata`; undefined kinds are rejected. Stack traces are omitted by default from the entire source chain, so round-tripping is not lossless for traces. To include them, pass `includeStackTrace: true` to `EsoxJsonConverterFactory` or `ErrorJsonConverter`. Existing JSON containing `stackTrace` is still read. Traces can expose internal details; only enable them for trusted recipients. Metadata entries contain a type-tagged value. String, Boolean, numeric primitives, `char`, `decimal`, `DateTime`, `DateTimeOffset`, `TimeSpan`, and `Guid` have built-in contracts. Other types, including enums, must be registered explicitly: pass `new Dictionary<string, JsonTypeInfo> { ["stable-name"] = MyContext.Default.MyType }` to `EsoxJsonConverterFactory`, or to `ErrorJsonConverter` when registering closed converters for Native AOT. Both constructors also accept `includeStackTrace`. Import `System.Text.Json.Serialization.Metadata` for `JsonTypeInfo`. If registering a separate `ErrorJsonConverter` alongside the factory, add it first; converter order determines which handles `Error`. The same names and contracts must be registered by readers. Unregistered types fail with `JsonException`, rather than silently losing metadata. Metadata and error messages may also contain sensitive details.
 
 ## Documentation
 
@@ -84,20 +116,18 @@ dotnet test Esox.SharpAndRusty.slnx
 
 ### Release validation
 
-The release validation workflow builds all configured target frameworks, runs the tests, scans dependencies for known vulnerabilities, and creates the NuGet packages:
+CI restores all test targets with dependency auditing, builds and tests Release, and packs the three packages. Audit warnings (including unavailable vulnerability data) fail restore. Publishing is a separate manual workflow dispatch on `main`; existing package versions are not skipped. The workflow currently produces unsigned assemblies.
 
 ```bash
-dotnet restore Esox.SharpAndRusty.slnx
-dotnet build Esox.SharpAndRusty.slnx --configuration Release
-dotnet test Esox.SharpAndRusty.slnx --configuration Release -p:ContinuousIntegrationBuild=true
-dotnet list Esox.SharpAndRusty.slnx package --vulnerable --include-transitive
-dotnet pack Esox.SharpAndRusty.slnx --configuration Release --no-build
+dotnet restore Esox.SharpAndRusty.slnx -p:ContinuousIntegrationBuild=true -p:NuGetAudit=true -p:NuGetAuditMode=all -p:WarningsAsErrors=NU1900%3BNU1901%3BNU1902%3BNU1903%3BNU1904%3BNU1905
+dotnet build Esox.SharpAndRusty.slnx --configuration Release --no-restore -p:ContinuousIntegrationBuild=true
+dotnet test Esox.SharpAndRusty.slnx --configuration Release --no-build --no-restore -p:ContinuousIntegrationBuild=true
 ```
 
-Assembly signing is optional for local builds. Configure a secure key path for signed releases:
+Core assembly signing is optional for local builds. To produce a signed core package locally, configure a secure key path:
 
 ```bash
-dotnet pack Esox.SharpAndRusty.slnx --configuration Release \
+dotnet pack Esox.SharpAndRusty/Esox.SharpAndRusty.csproj --configuration Release \
   -p:SignAssembly=true \
   -p:EsoxSigningKeyFile=/secure/path/Esox.SharpAndRusty.snk
 ```
@@ -243,6 +273,8 @@ Result<Signup, string> asResult = signup.ToResult(errors => string.Join("; ", er
 record Signup(string Email, int Age);
 ```
 
+Use `signup.Match(onSuccess, onFailure)` for side effects; the failure action receives the complete immutable error list. The value-returning `Match` overload remains available for transformations.
+
 For collections, `TraverseValidation` validates every element and collects all errors, while `Traverse` (for `Result`) stops at the first one:
 
 ```csharp
@@ -305,7 +337,7 @@ public void ProcessData()
 - Help: https://github.com/snoekiede/Esox.SharpAndRusty/wiki/ESOX1002
 
 **ESOX1003**: Result must not be default-initialized
-- Triggered when: `default(Result<T, E>)`, the `default` literal, or `new Result<T, E>()` is used; such a value reports `IsFailure` with a null error
+- Triggered when: `default(Result<T, E>)`, the `default` literal, or `new Result<T, E>()` is used; accessing such a result's state throws `InvalidOperationException`. Array elements are also default-initialized; initialize them before use.
 - Severity: Warning (configurable)
 - Help: https://github.com/snoekiede/Esox.SharpAndRusty/wiki/ESOX1003
 
@@ -341,7 +373,7 @@ _ = GetResult();
 
 ### Option<T> - Type-Safe Optional Values
 
-The `Option<T>` type represents an optional value - either `Some(value)` or `None`. This provides a type-safe alternative to nullable reference types and eliminates null reference exceptions.
+`Option<T>` represents either `Some(value)` or `None`. It remains a reference-type record to preserve existing pattern matching, so instances allocate and an `Option<T>` reference can itself be null. Explicit `new Option<T>.Some(null)` is present; implicit conversion of a null value produces `None`.
 
 #### Creating Options
 
@@ -474,23 +506,33 @@ Console.WriteLine(failure); // Output: Err(Not found)
 
 #### Success without a value: `Ok()` (Rust's `Ok(())`)
 
-For operations that either succeed or fail without producing a value, use `Unit` as the success type and the parameterless `Ok()`:
+For operations that succeed without producing a value, use `Unit` as the success type. The non-generic `Result` helper only requires `using Esox.SharpAndRusty.Types;`:
 
 ```csharp
+using Esox.SharpAndRusty.Types;
+
+Result<Unit, Error> done = Result.Ok();
+Result<Unit, string> custom = Result.Ok<string>();
 Result<Unit, string> Validate(string input) =>
     string.IsNullOrEmpty(input)
         ? Result<Unit, string>.Err("Input cannot be empty")
-        : Result<Unit, string>.Ok(); // same as Ok(Unit.Value)
-
-// Also available on ExtendedResult
-ExtendedResult<Unit, string> done = ExtendedResult<Unit, string>.Ok();
+        : Result.Ok<string>();
 ```
 
-`Ok()` is only available when the success type is `Unit`; `Result<int, string>.Ok()` does not compile.
+The existing `Result<Unit, E>.Ok()` and `ExtendedResult<Unit, E>.Ok()` extension members remain available with `using Esox.SharpAndRusty.Extensions;`. They are only available for `Unit` success values.
 
-> **Note:** `Result<Unit, E>.Ok()` is an extension member, so it needs `using Esox.SharpAndRusty.Extensions;` in addition to
-> `using Esox.SharpAndRusty.Types;`. Without it you get error CS7036 ("There is no argument given that corresponds to the
-> required parameter 'value'"), because only `Ok(Unit value)` is visible. `ExtendedResult<Unit, E>.Ok()` has the same requirement.
+### Wrapping code that can throw
+
+```csharp
+using Esox.SharpAndRusty.Types;
+
+Result<int, Exception> parsed = Result.Try(() => int.Parse("42"));
+Result<int, Error> rich = Result.Try(() => int.Parse("42"), Error.FromException);
+Result<string, Error> contents = await Result.TryAsync(
+    () => File.ReadAllTextAsync(path, cancellationToken), Error.FromException, cancellationToken);
+```
+
+Without a mapper, `Try` and `TryAsync` return `Exception` errors; a mapper chooses another error type. Synchronous `Try` captures all exceptions, including cancellation. The `TryAsync` methods on `Result`, `Result<T, E>`, `ExtendedResult<T, TE>`, `TryExtensions`, and `ErrorExtensions` propagate `OperationCanceledException` and check a supplied token before invoking the operation. They do not pass the token to the operation or observe it after the operation starts. Mapper exceptions propagate.
 
 ### Mapping with Code That Can Throw: `TryMap`
 
@@ -515,7 +557,12 @@ Caveats:
 - An existing failure is passed through unchanged and the mapper is not called.
 - All exceptions thrown by the mapper are caught, including unexpected ones, so do not use `TryMap` for control flow.
 - For code you own, prefer a function that returns a `Result` and chain it with `Bind`; `TryMap` is a bridge for exception-based code.
-- There is no async variant yet.
+
+`TryMapAsync` accepts an async mapper on either `Result<T, E>` or `Task<Result<T, E>>`. It converts mapper exceptions except `OperationCanceledException`, which propagates. The token is checked before mapping (after awaiting an input task) and after a successful mapper; it is not passed to either delegate and cannot interrupt them. Input-task and error-mapper exceptions propagate unchanged.
+
+```csharp
+var loaded = await result.TryMapAsync(id => LoadAsync(id, cancellationToken), Error.FromException, cancellationToken);
+```
 
 ### Safe Value Extraction
 
@@ -1156,12 +1203,18 @@ Console.WriteLine(a == c);   // False — Success ≠ Failure
 
 ### `Option<T>` Type
 
-A type-safe way to represent optional values, eliminating null reference exceptions.
+A type-safe way to represent optional values explicitly.
 
 #### Creating Options
-- `new Option<T>.Some(T value)` - Creates an option containing a value
+- `new Option<T>.Some(T value)` - Creates an option containing a value, including null
 - `new Option<T>.None()` - Creates an empty option
-- `Option<T> opt = value` - Implicit conversion creates `Some(value)`
+- `Option<T> opt = value` - Implicit conversion creates `Some(value)`, or `None` for null
+
+#### Status and Fallbacks
+- `option.HasValue` / `option.IsEmpty` - Check the option state
+- `option.UnwrapOr(defaultValue)` - Return the value or a default
+- `option.UnwrapOrElse(defaultFactory)` - Return the value or invoke a parameterless fallback factory; a null factory throws even for `Some`
+- The existing `IsSome()` and `IsNone()` extensions remain available. The duplicate `GetValueOrDefault`, `GetValueOrElse`, `GetOrDefault`, and `GetOrElse` extensions are obsolete; use `UnwrapOr` and `UnwrapOrElse` instead.
 
 #### Pattern Matching
 ```csharp
@@ -1212,7 +1265,7 @@ var validValues = options
 - `Result<Unit, E> Ok()` - Creates a successful result with no value (like Rust's `Ok(())`); only available when `T` is `Unit`
 - `Result<T, E> Err(E error)` - Creates a failed result
 - `Result<T, E> Try(Func<T> operation, Func<Exception, E> errorHandler)` - Execute operation with exception handling
-- `Task<Result<T, E>> TryAsync(Func<Task<T>> operation, Func<Exception, E> errorHandler)` - Async version of Try
+- `Task<Result<T, E>> TryAsync(Func<Task<T>> operation, Func<Exception, E> errorHandler[, CancellationToken cancellationToken])` - Async version of Try; propagates cancellation
 
 #### Implicit Conversions
 - `implicit operator Result<T, E>(T value)` - Implicitly creates a successful result from a value
@@ -1252,7 +1305,7 @@ Record-based result type. `Success` and `Failure` are sealed records, enabling e
 - `ExtendedResult<Unit, TE> Ok()` - Creates a `Success` with no value (like Rust's `Ok(())`); only available when `T` is `Unit`
 - `ExtendedResult<T, TE> Err(TE error)` - Creates a `Failure` result
 - `ExtendedResult<T, TE> Try(Func<T> operation, Func<Exception, TE> errorHandler)` - Wraps a synchronous operation; throws `ArgumentNullException` when either argument is null
-- `Task<ExtendedResult<T, TE>> TryAsync(Func<Task<T>> operation, Func<Exception, TE> errorHandler)` - Async version of `Try`
+- `Task<ExtendedResult<T, TE>> TryAsync(Func<Task<T>> operation, Func<Exception, TE> errorHandler[, CancellationToken cancellationToken])` - Async version of `Try`; propagates cancellation
 
 #### Implicit Conversions
 - `implicit operator ExtendedResult<T, TE>(T value)` - Converts a value to `Success`
@@ -1480,14 +1533,14 @@ var message = result.Match(
 ## Benefits
 
 - ✅ **Explicit Error Handling**: Method signatures clearly communicate potential failures
-- ✅ **Type-Safe Optional Values**: `Option<T>` eliminates null reference exceptions
+- ✅ **Type-Safe Optional Values**: `Option<T>` makes absence explicit
 - ✅ **Type Safety**: Compile-time guarantees about error handling
 - ✅ **Rich Error Context**: Chain error context as failures propagate up the call stack
 - ✅ **Error Categorization**: 14 predefined error kinds for appropriate handling
 - ✅ **Performance**: Avoid exception overhead for expected failure cases
 - ✅ **Composability**: Easily chain operations with functional combinators
 - ✅ **Testability**: Easier to test both success and failure paths
-- ✅ **No Null References**: Use `Option<T>` and `Result<T, E>` to avoid `NullReferenceException`
+- ✅ **Explicit Absence**: Use `Option<T>` to model missing values without a null sentinel
 - ✅ **Better Code Flow**: Failures don't break the natural flow of your code
 - ✅ **Pattern Matching**: Leverage C# pattern matching for elegant value handling
 - ✅ **LINQ Integration**: Use familiar C# query syntax for error handling workflows
@@ -1549,18 +1602,6 @@ The library includes comprehensive test coverage with **460+ unit tests** coveri
   - Circular reference detection
   - Full error chain formatting
   - Equality and hash code
-- **🧪 Experimental Mutex<T>** (48 tests)
-  - Lock acquisition and release
-  - Try-lock and timeout variants
-  - Async locking with cancellation and cooperative cancellation on disposal
-  - Concurrency stress tests
-  - RAII guard management
-- **🧪 Experimental RwLock<T>** (42 tests)
-  - Read/write guard acquisition and release
-  - Try-lock and timeout variants
-  - Live-guard drain-wait on disposal
-  - Cross-thread `IntoInner()` (guard-held and guard-released)
-  - Concurrent read/write-vs-dispose stress test
 - Exception handling (Try/TryAsync)
 - Side effects (Inspect/InspectErr)
 - Value extraction methods
@@ -1568,119 +1609,9 @@ The library includes comprehensive test coverage with **460+ unit tests** coveri
 
 ---
 
-**Experimental Features**
+### Synchronization migration
 
-### 🧪 Mutex<T> & RwLock<T> - Thread-Safe Synchronization Primitives
-
-**Status:** Experimental - API may change in future versions
-
-Rust-inspired synchronization primitives for protecting shared data. `Mutex<T>` supports both synchronous and asynchronous contexts. `RwLock<T>` is **synchronous only**.
-
-#### Mutex<T> - Mutual Exclusion
-
-```csharp
-using Esox.SharpAndRusty.Sync;
-using Esox.SharpAndRusty.Types;
-
-// Create a mutex protecting shared data
-var mutex = new Mutex<int>(0);
-
-// Synchronous locking
-var result = mutex.Lock();
-if (result.TryGetValue(out var guard))
-{
-    using (guard)
-    {
-        guard.Value++;  // Safe mutation
-    } // Lock automatically released
-}
-
-// Non-blocking try
-var tryResult = mutex.TryLock();
-
-// Async locking with cancellation
-var asyncResult = await mutex.LockAsync(cancellationToken);
-```
-
-#### RwLock<T> - Reader-Writer Lock
-
-```csharp
-using Esox.SharpAndRusty.Sync;
-using Esox.SharpAndRusty.Types;
-
-// Create a reader-writer lock
-var rwlock = new RwLock<int>(42);
-
-// Multiple readers can access simultaneously
-var readResult = rwlock.Read();
-if (readResult.TryGetValue(out var readGuard))
-{
-    using (readGuard)
-    {
-        Console.WriteLine(readGuard.Value); // Read-only access
-    }
-}
-
-// Exclusive writer access
-var writeResult = rwlock.Write();
-if (writeResult.TryGetValue(out var writeGuard))
-{
-    using (writeGuard)
-    {
-        writeGuard.Value = 100; // Exclusive write access
-    }
-}
-```
-
-**Key Features:**
-- ✅ **Result-Based Locking** - All lock operations return `Result<Guard<T>, Error>`
-- ✅ **RAII Lock Management** - Automatic lock release via `IDisposable`
-- ✅ **Multiple Lock Strategies** - Blocking, try-lock, and timeout variants
-- ✅ **Type-Safe** - Compile-time guarantees for protected data access
-- ✅ **Mutex<T> Async Support** - `Mutex<T>` works in both synchronous and asynchronous contexts
-- ✅ **Reader-Writer Optimization** - `RwLock<T>` allows concurrent readers
-- ⚠️ **RwLock<T> is synchronous only** — it has no async API. **Guards must never be held across an `await`**; doing so will block the thread pool and can cause deadlocks.
-
-**Mutex<T> Methods:**
-- `Lock()` - Blocking lock acquisition (sync)
-- `TryLock()` - Non-blocking attempt
-- `TryLockTimeout(TimeSpan)` - Lock with timeout
-- `LockAsync(CancellationToken)` - Async lock
-- `LockAsyncTimeout(TimeSpan, CancellationToken)` - Async lock with timeout
-
-**RwLock<T> Methods:**
-- `Read()` - Acquire read lock (allows concurrent readers)
-- `TryRead()` - Non-blocking read attempt
-- `TryReadTimeout(TimeSpan)` - Read with timeout
-- `Write()` - Acquire exclusive write lock
-- `TryWrite()` - Non-blocking write attempt
-- `TryWriteTimeout(TimeSpan)` - Write with timeout
-- `IntoInner()` - Consume the lock and extract the protected value; safe to call from any thread once all guards are released; returns `Result<T, Error>` rather than throwing
-
-**⚠️ Experimental Notice:**
-
-The `Mutex<T>` and `RwLock<T>` APIs are currently experimental and may undergo changes based on user feedback and real-world usage patterns. While fully tested, we recommend:
-
-- Using them in non-critical paths initially
-- Providing feedback on the API design
-- Testing thoroughly in your specific use cases
-- Being prepared for potential API changes in minor version updates
-
-**✅ Resolved — Mutex<T> Disposal:**
-
-`Mutex<T>.Dispose()` safely handles pending `LockAsync()` and `LockAsyncTimeout()` calls: waiting tasks receive a `Result.Err` rather than hanging, via a disposal-linked `CancellationToken` and waiter-count tracking. This behaviour is covered by the `LockAsync_DisposedDuringWait_ReturnsError` and `LockAsyncTimeout_DisposedDuringWait_ReturnsError` regression tests.
-
-**⚠️ Known Limitation - RwLock<T> Disposal while a thread is blocked on entry:**
-
-`RwLock<T>` uses `ReaderWriterLockSlim` internally. Microsoft's documentation explicitly states that disposing a `ReaderWriterLockSlim` while other threads are engaged with it is unsupported. If a thread is blocked inside `Read()` or `Write()` (waiting for the lock to become available) at the exact moment `Dispose()` is called on another thread, the outcome is not guaranteed — it is likely to be an `ObjectDisposedException` on the waiting thread, but cannot be relied upon.
-
-`RwLock<T>.Dispose()` does wait (up to 5 seconds) for all **live guards** — locks that have been successfully acquired and not yet released — to drain before disposing the inner lock. This closes the common race of "dispose while another thread still holds a live guard". It is only the narrower "blocked trying to acquire at the exact moment of disposal" case that is subject to the above caveat.
-
-`IntoInner()` attempts to acquire an exclusive write lock (waiting up to 5 seconds) before extracting the value. All failure paths — `ObjectDisposedException` if another thread disposed the lock concurrently, `LockRecursionException` if the caller already holds a read lock on the same thread, and a timeout if guards remain held — are returned as `Result<T, Error>` rather than thrown. The lock is **not** disposed on any failure path.
-
-**Recommendation:** Ensure all work that may acquire the lock has finished before calling `Dispose()` — for example at application shutdown or after draining a work queue.
-
-For complete synchronization primitives documentation, see the [Advanced Features Guide](https://github.com/snoekiede/Esox.SharpAndRusty/blob/main/Esox.SharpAndRusty/ADVANCED_FEATURES.md).
+`Mutex<T>`, `RwLock<T>`, and their guard types were removed in 1.8.1. Use `lock` (or `System.Threading.Lock` on .NET 9+) for synchronous mutual exclusion, `SemaphoreSlim` for asynchronous mutual exclusion, or `ReaderWriterLockSlim` for synchronous reader-writer locking. These alternatives have different APIs and require callers to manage their own protected state and lock lifetime; never hold `ReaderWriterLockSlim` across an `await`. See the [changelog](https://github.com/snoekiede/Esox.SharpAndRusty/blob/main/CHANGELOG.md) for the breaking change.
 
 ## ⚠️ Disclaimer
 

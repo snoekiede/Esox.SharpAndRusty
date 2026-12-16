@@ -38,7 +38,7 @@ public abstract record Validation<T, E>
     /// </summary>
     /// <param name="value">When this method returns, contains the success value if present; otherwise, the default value.</param>
     /// <returns><c>true</c> if the validation succeeded; otherwise, <c>false</c>.</returns>
-    public bool TryGetValue([NotNullWhen(true)] out T? value)
+    public bool TryGetValue([MaybeNullWhen(false)] out T value)
     {
         if (this is Success success)
         {
@@ -87,6 +87,30 @@ public abstract record Validation<T, E>
             Failure failure => onFailure(failure.Errors),
             _ => throw new InvalidOperationException("Validation is in an invalid state.")
         };
+    }
+
+    /// <summary>
+    ///     Executes one of two actions depending on whether the validation succeeded or failed.
+    /// </summary>
+    /// <param name="onSuccess">The action to execute if the validation succeeded.</param>
+    /// <param name="onFailure">The action to execute if the validation failed, receiving all errors.</param>
+    /// <exception cref="ArgumentNullException">Thrown when either action is null.</exception>
+    public void Match(Action<T> onSuccess, Action<ImmutableList<E>> onFailure)
+    {
+        ArgumentNullException.ThrowIfNull(onSuccess);
+        ArgumentNullException.ThrowIfNull(onFailure);
+
+        switch (this)
+        {
+            case Success success:
+                onSuccess(success.Value);
+                break;
+            case Failure failure:
+                onFailure(failure.Errors);
+                break;
+            default:
+                throw new InvalidOperationException("Validation is in an invalid state.");
+        }
     }
 
     /// <summary>

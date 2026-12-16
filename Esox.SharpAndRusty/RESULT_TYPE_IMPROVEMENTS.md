@@ -160,7 +160,7 @@ result.Match(success: null, failure: e => "error");
 - `Result<T, E>.Ok(T value)` - Create successful result
 - `Result<T, E>.Err(E error)` - Create failed result
 - `Result<T, E>.Try(Func<T>, Func<Exception, E>)` - Execute with exception handling
-- `Result<T, E>.TryAsync(Func<Task<T>>, Func<Exception, E>)` - Async execute with exception handling
+- `Result<T, E>.TryAsync(Func<Task<T>>, Func<Exception, E>[, CancellationToken])` - Async execute with exception handling; cancellation propagates
 
 ### Inspection Methods
 

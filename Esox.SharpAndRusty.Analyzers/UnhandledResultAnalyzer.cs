@@ -23,6 +23,9 @@ public class UnhandledResultAnalyzer : DiagnosticAnalyzer
     /// <summary>Diagnostic ID reported when a Result is created via default or its parameterless constructor.</summary>
     public const string DiagnosticIdDefaultResult = "ESOX1003";
 
+    /// <summary>Diagnostic ID for potentially throwing result extraction.</summary>
+    public const string DiagnosticIdStrictUnwrap = "ESOX1004";
+
     private static readonly LocalizableString TitleResult = "Result value must be used";
 
     private static readonly LocalizableString MessageFormatResult =
@@ -62,18 +65,28 @@ public class UnhandledResultAnalyzer : DiagnosticAnalyzer
     private static readonly DiagnosticDescriptor RuleDefaultResult = new(
         DiagnosticIdDefaultResult,
         "Result must not be default-initialized",
-        "default({0}) or new {0}() creates an invalid Result that reports IsFailure with a null error. Use Ok(...) or Err(...) instead.",
+        "default({0}) or new {0}() creates an uninitialized Result. Use Ok(...) or Err(...) instead.",
         Category,
         DiagnosticSeverity.Warning,
         true,
-        "A default-initialized Result<T, E> is neither a real Ok nor a real Err value: IsFailure is true but the error is default. Create results with Result<T, E>.Ok or Result<T, E>.Err.",
+        "A default-initialized Result<T, E> does not represent an explicitly created success or failure. Create results with Result<T, E>.Ok or Result<T, E>.Err.",
         "https://github.com/snoekiede/Esox.SharpAndRusty/wiki/ESOX1003");
+
+    private static readonly DiagnosticDescriptor RuleStrictUnwrap = new(
+        DiagnosticIdStrictUnwrap,
+        "Avoid throwing result extraction",
+        "'{0}' can throw for a failed result; consider explicitly handling both cases",
+        Category,
+        DiagnosticSeverity.Warning,
+        false,
+        "Unwrap and Expect throw when a result is a failure. Enable this optional rule to identify potentially throwing extraction.",
+        "https://github.com/snoekiede/Esox.SharpAndRusty/wiki/ESOX1004");
 
     /// <summary>
     /// Gets the diagnostics reported by this analyzer.
     /// </summary>
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
-        ImmutableArray.Create(RuleResult, RuleOption, RuleDefaultResult);
+        ImmutableArray.Create(RuleResult, RuleOption, RuleDefaultResult, RuleStrictUnwrap);
 
     /// <summary>
     /// Registers the syntax analysis callbacks used to detect ignored Result and Option values.
@@ -89,6 +102,7 @@ public class UnhandledResultAnalyzer : DiagnosticAnalyzer
 
         // Analyze member access expressions (property access)
         context.RegisterSyntaxNodeAction(AnalyzeMemberAccess, SyntaxKind.SimpleMemberAccessExpression);
+        context.RegisterSyntaxNodeAction(AnalyzeAwait, SyntaxKind.AwaitExpression);
 
         // Analyze default(Result<,>), default and new Result<,>()
         context.RegisterSyntaxNodeAction(AnalyzeDefaultResult,
@@ -122,30 +136,56 @@ public class UnhandledResultAnalyzer : DiagnosticAnalyzer
         if (symbolInfo.Symbol is not IMethodSymbol methodSymbol)
             return;
 
-        // Check if return type is Result or Option
-        var returnType = methodSymbol.ReturnType;
-        ExpressionSyntax usageNode = invocation;
-        if (TryUnwrapTask(returnType, out var innerType))
-        {
-            returnType = innerType;
+        AnalyzeStrictUnwrap(context, invocation, methodSymbol);
 
-            // A non-awaited Task is not an ignored Result; only analyze awaited calls
-            if (!TryGetAwaitExpression(invocation, out var awaitExpression))
-                return;
-            usageNode = awaitExpression;
+        if (!IsResultOrOptionType(methodSymbol.ReturnType, out var isResult, out var typeName, out var typeArgs))
+            return;
+
+        if (IsResultUsed((ExpressionSyntax)SkipParentheses(invocation)))
+            return;
+
+        ReportDiagnostic(context, invocation.GetLocation(), isResult, typeName, typeArgs, methodSymbol.Name);
+    }
+
+    private void AnalyzeAwait(SyntaxNodeAnalysisContext context)
+    {
+        var expression = (AwaitExpressionSyntax)context.Node;
+        if (SkipParentheses(expression).Parent is not ExpressionStatementSyntax)
+            return;
+
+        var type = context.SemanticModel.GetTypeInfo(expression, context.CancellationToken).Type;
+        if (type is null || !IsResultOrOptionType(type, out var isResult, out var typeName, out var typeArgs))
+            return;
+
+        ExpressionSyntax operand = expression.Expression;
+        while (operand is ParenthesizedExpressionSyntax parentheses) operand = parentheses.Expression;
+        if (operand is InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax access } configureAwait &&
+            context.SemanticModel.GetSymbolInfo(configureAwait, context.CancellationToken).Symbol is IMethodSymbol
+            { Name: "ConfigureAwait", ContainingType: { } awaitableType } &&
+            awaitableType.ContainingNamespace.ToDisplayString() == "System.Threading.Tasks" &&
+            awaitableType.Name is "Task" or "ValueTask")
+        {
+            operand = access.Expression;
+            while (operand is ParenthesizedExpressionSyntax parentheses) operand = parentheses.Expression;
         }
 
-        if (!IsResultOrOptionType(returnType, out var isResult, out var typeName, out var typeArgs))
-            return;
+        var symbol = context.SemanticModel.GetSymbolInfo(operand, context.CancellationToken).Symbol;
+        var name = symbol?.Name ?? operand.ToString();
+        ReportDiagnostic(context, operand.GetLocation(), isResult, typeName, typeArgs, name);
+    }
 
-        // Check if the result is being used
-        if (usageNode is AwaitExpressionSyntax
-                ? IsAwaitedResultUsed((AwaitExpressionSyntax)usageNode)
-                : IsResultUsed(usageNode))
-            return;
-
-        // Report diagnostic
-        ReportDiagnostic(context, invocation.GetLocation(), isResult, typeName, typeArgs, methodSymbol.Name);
+    private static void AnalyzeStrictUnwrap(SyntaxNodeAnalysisContext context, InvocationExpressionSyntax invocation, IMethodSymbol method)
+    {
+        if (method.Name is not ("Unwrap" or "Expect")) return;
+        var original = method.ReducedFrom ?? method;
+        var type = original.ContainingType;
+        // C# 14 extension members are represented by a nested extension type in newer Roslyn versions.
+        if (type.ContainingType is not null) type = type.ContainingType;
+        if (type.ContainingNamespace.ToDisplayString() != "Esox.SharpAndRusty.Extensions" ||
+            type.Name is not ("ResultExtensions" or "ExtendedResultExtensions")) return;
+        var resultType = context.Compilation.GetTypeByMetadataName("Esox.SharpAndRusty.Types.Result`2");
+        if (resultType is null || !SymbolEqualityComparer.Default.Equals(type.ContainingAssembly, resultType.ContainingAssembly)) return;
+        context.ReportDiagnostic(Diagnostic.Create(RuleStrictUnwrap, invocation.GetLocation(), method.Name));
     }
 
     private void AnalyzeMemberAccess(SyntaxNodeAnalysisContext context)
@@ -179,36 +219,11 @@ public class UnhandledResultAnalyzer : DiagnosticAnalyzer
         "Esox.SharpAndRusty.Types.Validation",
         "Esox.SharpAndRusty.Types.Either");
 
-    private static bool TryUnwrapTask(ITypeSymbol type, out ITypeSymbol inner)
+    private static SyntaxNode SkipParentheses(SyntaxNode node)
     {
-        inner = type;
-        if (type is INamedTypeSymbol { IsGenericType: true, TypeArguments.Length: 1 } named
-            && named.ContainingNamespace?.ToDisplayString() == "System.Threading.Tasks"
-            && named.Name is "Task" or "ValueTask")
-        {
-            inner = named.TypeArguments[0];
-            return true;
-        }
-
-        return false;
-    }
-
-    // Finds the await expression for a call, looking through .ConfigureAwait(...)
-    private static bool TryGetAwaitExpression(InvocationExpressionSyntax invocation,
-        out AwaitExpressionSyntax awaitExpression)
-    {
-        SyntaxNode current = invocation;
-        if (current.Parent is MemberAccessExpressionSyntax { Name.Identifier.ValueText: "ConfigureAwait" } access
-            && access.Parent is InvocationExpressionSyntax configure)
-            current = configure;
-
-        awaitExpression = current.Parent as AwaitExpressionSyntax;
-        return awaitExpression != null;
-    }
-
-    private bool IsAwaitedResultUsed(AwaitExpressionSyntax awaitExpression)
-    {
-        return awaitExpression.Parent is not ExpressionStatementSyntax;
+        while (node.Parent is ParenthesizedExpressionSyntax parenthesized)
+            node = parenthesized;
+        return node;
     }
 
     private bool IsResultOrOptionType(ITypeSymbol type, out bool isResult, out string typeName,

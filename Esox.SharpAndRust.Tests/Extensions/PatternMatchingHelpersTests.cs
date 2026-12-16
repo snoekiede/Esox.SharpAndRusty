@@ -1,10 +1,42 @@
 using Esox.SharpAndRusty.Extensions;
 using Esox.SharpAndRusty.Types;
 
+#pragma warning disable CS0618 // Verify compatibility of obsolete aliases.
+
 namespace Esox.SharpAndRusty.Tests.Extensions;
 
 public class PatternMatchingHelpersTests
 {
+    [Theory]
+    [InlineData(typeof(PatternMatchingHelpers), "GetOrDefault", "UnwrapOr")]
+    [InlineData(typeof(PatternMatchingHelpers), "GetOrElse", "UnwrapOrElse")]
+    [InlineData(typeof(PatternMatchingHelpers), "OnSuccess", "Inspect")]
+    [InlineData(typeof(PatternMatchingHelpers), "OnFailure", "InspectErr")]
+    [InlineData(typeof(PatternMatchingHelpers), "Do", "Tap")]
+    [InlineData(typeof(PatternMatchingHelpers), "GetValueOrDefault", "UnwrapOr")]
+    [InlineData(typeof(PatternMatchingHelpers), "GetValueOrElse", "UnwrapOrElse")]
+    [InlineData(typeof(PatternMatchingHelpers), "ToOption", "ValueOption")]
+    [InlineData(typeof(OptionExtensions), "GetValueOrDefault", "UnwrapOr")]
+    [InlineData(typeof(OptionExtensions), "GetValueOrElse", "UnwrapOrElse")]
+    public void RedundantAlias_IsObsoleteAndHidden(Type container, string methodName, string replacement)
+    {
+        var legacyMethod = Assert.Single(container.GetMethods().Where(method => method.Name == methodName));
+        var extensionMember = Assert.Single(container.GetNestedTypes(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic)
+            .SelectMany(type => type.GetMethods(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.DeclaredOnly))
+            .Where(method => method.Name == methodName));
+
+        foreach (var method in new[] { legacyMethod, extensionMember })
+        {
+            var obsolete = Assert.Single(method.GetCustomAttributes(typeof(ObsoleteAttribute), false).Cast<ObsoleteAttribute>());
+            var visibility = Assert.Single(method.GetCustomAttributes(typeof(System.ComponentModel.EditorBrowsableAttribute), false)
+                .Cast<System.ComponentModel.EditorBrowsableAttribute>());
+
+            Assert.False(obsolete.IsError);
+            Assert.Contains(replacement, obsolete.Message);
+            Assert.Equal(System.ComponentModel.EditorBrowsableState.Never, visibility.State);
+        }
+    }
+
     [Fact]
     public void IfSome_WithSome_ExecutesAction()
     {

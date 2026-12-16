@@ -4,14 +4,14 @@ Esox.SharpAndRusty.Extensions.AsyncCollectionExtensions.extension<T, E>(System.C
 Esox.SharpAndRusty.Extensions.AsyncCollectionExtensions.extension<T, E>(System.Collections.Generic.IEnumerable<System.Threading.Tasks.Task<Esox.SharpAndRusty.Types.Result<T, E>>!>!).CollectErrAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IEnumerable<E>!>!
 Esox.SharpAndRusty.Extensions.AsyncCollectionExtensions.extension<T, E>(System.Collections.Generic.IEnumerable<System.Threading.Tasks.Task<Esox.SharpAndRusty.Types.Result<T, E>>!>!).CollectOkAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IEnumerable<T>!>!
 Esox.SharpAndRusty.Extensions.AsyncCollectionExtensions.extension<T, E>(System.Collections.Generic.IEnumerable<System.Threading.Tasks.Task<Esox.SharpAndRusty.Types.Result<T, E>>!>!).PartitionResultsAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<(System.Collections.Generic.List<T>! successes, System.Collections.Generic.List<E>! failures)>!
-Esox.SharpAndRusty.Extensions.AsyncCollectionExtensions.extension<T, E>(System.Collections.Generic.IEnumerable<System.Threading.Tasks.Task<Esox.SharpAndRusty.Types.Result<T, E>>!>!).SequenceAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Esox.SharpAndRusty.Types.Result<System.Collections.Generic.IEnumerable<T>!, Esox.SharpAndRusty.Types.Error!>>!
+Esox.SharpAndRusty.Extensions.AsyncCollectionExtensions.extension<T, E>(System.Collections.Generic.IEnumerable<System.Threading.Tasks.Task<Esox.SharpAndRusty.Types.Result<T, E>>!>!).SequenceAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Esox.SharpAndRusty.Types.Result<System.Collections.Generic.IEnumerable<T>!, E>>!
 Esox.SharpAndRusty.Extensions.AsyncCollectionExtensions.extension<T>(System.Collections.Generic.IEnumerable<System.Threading.Tasks.Task<Esox.SharpAndRusty.Types.Option<T>!>!>!)
 Esox.SharpAndRusty.Extensions.AsyncCollectionExtensions.extension<T>(System.Collections.Generic.IEnumerable<System.Threading.Tasks.Task<Esox.SharpAndRusty.Types.Option<T>!>!>!).CollectSomeAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IEnumerable<T>!>!
 Esox.SharpAndRusty.Extensions.AsyncCollectionExtensions.extension<T>(System.Collections.Generic.IEnumerable<System.Threading.Tasks.Task<Esox.SharpAndRusty.Types.Option<T>!>!>!).SequenceAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Esox.SharpAndRusty.Types.Option<System.Collections.Generic.IEnumerable<T>!>!>!
 Esox.SharpAndRusty.Extensions.AsyncCollectionExtensions.extension<T>(System.Collections.Generic.IEnumerable<T>!)
-Esox.SharpAndRusty.Extensions.AsyncCollectionExtensions.extension<T>(System.Collections.Generic.IEnumerable<T>!).TraverseAsync<U, E>(System.Func<T, System.Threading.Tasks.Task<Esox.SharpAndRusty.Types.Result<U, E>>!>! asyncSelector, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Esox.SharpAndRusty.Types.Result<System.Collections.Generic.IEnumerable<U>!, Esox.SharpAndRusty.Types.Error!>>!
+Esox.SharpAndRusty.Extensions.AsyncCollectionExtensions.extension<T>(System.Collections.Generic.IEnumerable<T>!).TraverseAsync<U, E>(System.Func<T, System.Threading.Tasks.Task<Esox.SharpAndRusty.Types.Result<U, E>>!>! asyncSelector, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Esox.SharpAndRusty.Types.Result<System.Collections.Generic.IEnumerable<U>!, E>>!
 Esox.SharpAndRusty.Extensions.AsyncCollectionExtensions.extension<T>(System.Collections.Generic.IEnumerable<T>!).TraverseAsync<U>(System.Func<T, System.Threading.Tasks.Task<Esox.SharpAndRusty.Types.Option<U>!>!>! asyncSelector, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Esox.SharpAndRusty.Types.Option<System.Collections.Generic.IEnumerable<U>!>!>!
-Esox.SharpAndRusty.Extensions.AsyncCollectionExtensions.extension<T>(System.Collections.Generic.IEnumerable<T>!).TraverseParallelAsync<U, E>(System.Func<T, System.Threading.Tasks.Task<Esox.SharpAndRusty.Types.Result<U, E>>!>! asyncSelector, int maxDegreeOfParallelism = -1, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Esox.SharpAndRusty.Types.Result<System.Collections.Generic.IEnumerable<U>!, Esox.SharpAndRusty.Types.Error!>>!
+Esox.SharpAndRusty.Extensions.AsyncCollectionExtensions.extension<T>(System.Collections.Generic.IEnumerable<T>!).TraverseParallelAsync<U, E>(System.Func<T, System.Threading.Tasks.Task<Esox.SharpAndRusty.Types.Result<U, E>>!>! asyncSelector, int maxDegreeOfParallelism = -1, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Esox.SharpAndRusty.Types.Result<System.Collections.Generic.IEnumerable<U>!, E>>!
 Esox.SharpAndRusty.Extensions.AsyncCollectionExtensions.extension<T>(System.Collections.Generic.IEnumerable<T>!).TraverseParallelAsync<U>(System.Func<T, System.Threading.Tasks.Task<Esox.SharpAndRusty.Types.Option<U>!>!>! asyncSelector, int maxDegreeOfParallelism = -1, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Esox.SharpAndRusty.Types.Option<System.Collections.Generic.IEnumerable<U>!>!>!
 Esox.SharpAndRusty.Extensions.AsyncOptionExtensions
 Esox.SharpAndRusty.Extensions.AsyncOptionExtensions.extension<T>(Esox.SharpAndRusty.Types.Option<T>!)
@@ -149,6 +149,7 @@ Esox.SharpAndRusty.Extensions.ResultAsyncExtensions
 Esox.SharpAndRusty.Extensions.ResultAsyncExtensions.extension<T, E>(Esox.SharpAndRusty.Types.Result<T, E>)
 Esox.SharpAndRusty.Extensions.ResultAsyncExtensions.extension<T, E>(Esox.SharpAndRusty.Types.Result<T, E>).BindAsync<U>(System.Func<T, System.Threading.Tasks.Task<Esox.SharpAndRusty.Types.Result<U, E>>!>! asyncBinder, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Esox.SharpAndRusty.Types.Result<U, E>>!
 Esox.SharpAndRusty.Extensions.ResultAsyncExtensions.extension<T, E>(Esox.SharpAndRusty.Types.Result<T, E>).MapAsync<U>(System.Func<T, System.Threading.Tasks.Task<U>!>! asyncMapper, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Esox.SharpAndRusty.Types.Result<U, E>>!
+Esox.SharpAndRusty.Extensions.ResultAsyncExtensions.extension<T, E>(Esox.SharpAndRusty.Types.Result<T, E>).TryMapAsync<U>(System.Func<T, System.Threading.Tasks.Task<U>!>! asyncMapper, System.Func<System.Exception!, E>! exceptionToErrorMapper, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Esox.SharpAndRusty.Types.Result<U, E>>!
 Esox.SharpAndRusty.Extensions.ResultAsyncExtensions.extension<T, E>(System.Collections.Generic.IEnumerable<System.Threading.Tasks.Task<Esox.SharpAndRusty.Types.Result<T, E>>!>!)
 Esox.SharpAndRusty.Extensions.ResultAsyncExtensions.extension<T, E>(System.Collections.Generic.IEnumerable<System.Threading.Tasks.Task<Esox.SharpAndRusty.Types.Result<T, E>>!>!).CombineAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Esox.SharpAndRusty.Types.Result<System.Collections.Generic.IEnumerable<T>!, E>>!
 Esox.SharpAndRusty.Extensions.ResultAsyncExtensions.extension<T, E>(System.Threading.Tasks.Task<Esox.SharpAndRusty.Types.Result<T, E>>!)
@@ -160,6 +161,7 @@ Esox.SharpAndRusty.Extensions.ResultAsyncExtensions.extension<T, E>(System.Threa
 Esox.SharpAndRusty.Extensions.ResultAsyncExtensions.extension<T, E>(System.Threading.Tasks.Task<Esox.SharpAndRusty.Types.Result<T, E>>!).MapErrorAsync<E2>(System.Func<E, E2>! errorMapper, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Esox.SharpAndRusty.Types.Result<T, E2>>!
 Esox.SharpAndRusty.Extensions.ResultAsyncExtensions.extension<T, E>(System.Threading.Tasks.Task<Esox.SharpAndRusty.Types.Result<T, E>>!).OrElseAsync(System.Func<E, System.Threading.Tasks.Task<Esox.SharpAndRusty.Types.Result<T, E>>!>! asyncAlternative, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Esox.SharpAndRusty.Types.Result<T, E>>!
 Esox.SharpAndRusty.Extensions.ResultAsyncExtensions.extension<T, E>(System.Threading.Tasks.Task<Esox.SharpAndRusty.Types.Result<T, E>>!).TapAsync(System.Func<T, System.Threading.Tasks.Task!>! onSuccess, System.Func<E, System.Threading.Tasks.Task!>! onFailure, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Esox.SharpAndRusty.Types.Result<T, E>>!
+Esox.SharpAndRusty.Extensions.ResultAsyncExtensions.extension<T, E>(System.Threading.Tasks.Task<Esox.SharpAndRusty.Types.Result<T, E>>!).TryMapAsync<U>(System.Func<T, System.Threading.Tasks.Task<U>!>! asyncMapper, System.Func<System.Exception!, E>! exceptionToErrorMapper, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Esox.SharpAndRusty.Types.Result<U, E>>!
 Esox.SharpAndRusty.Extensions.ResultExtensions
 Esox.SharpAndRusty.Extensions.ResultExtensions.extension<E>(Esox.SharpAndRusty.Types.Result<Esox.SharpAndRusty.Types.Unit, E>)
 Esox.SharpAndRusty.Extensions.ResultExtensions.extension<T, E>(Esox.SharpAndRusty.Types.Result<T, E>)
@@ -191,46 +193,26 @@ Esox.SharpAndRusty.Extensions.ValidationExtensions.extension<T, E>(System.Collec
 Esox.SharpAndRusty.Extensions.ValidationExtensions.extension<T, E>(System.Collections.Generic.IEnumerable<Esox.SharpAndRusty.Types.Validation<T, E>!>!).Sequence() -> Esox.SharpAndRusty.Types.Validation<System.Collections.Generic.IEnumerable<T>!, E>!
 Esox.SharpAndRusty.Extensions.ValidationExtensions.extension<T, TResult, E>(Esox.SharpAndRusty.Types.Validation<System.Func<T, TResult>!, E>!)
 Esox.SharpAndRusty.Extensions.ValidationExtensions.extension<T, TResult, E>(Esox.SharpAndRusty.Types.Validation<System.Func<T, TResult>!, E>!).Apply(Esox.SharpAndRusty.Types.Validation<T, E>! validation) -> Esox.SharpAndRusty.Types.Validation<TResult, E>!
-Esox.SharpAndRusty.Sync.Mutex<T>
-Esox.SharpAndRusty.Sync.Mutex<T>.Dispose() -> void
-Esox.SharpAndRusty.Sync.Mutex<T>.IntoInner() -> T
-Esox.SharpAndRusty.Sync.Mutex<T>.IsDisposed.get -> bool
-Esox.SharpAndRusty.Sync.Mutex<T>.Lock() -> Esox.SharpAndRusty.Types.Result<Esox.SharpAndRusty.Sync.MutexGuard<T>!, Esox.SharpAndRusty.Types.Error!>
-Esox.SharpAndRusty.Sync.Mutex<T>.LockAsync(System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Esox.SharpAndRusty.Types.Result<Esox.SharpAndRusty.Sync.MutexGuard<T>!, Esox.SharpAndRusty.Types.Error!>>!
-Esox.SharpAndRusty.Sync.Mutex<T>.LockAsyncTimeout(System.TimeSpan timeout, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Esox.SharpAndRusty.Types.Result<Esox.SharpAndRusty.Sync.MutexGuard<T>!, Esox.SharpAndRusty.Types.Error!>>!
-Esox.SharpAndRusty.Sync.Mutex<T>.Mutex(T value) -> void
-Esox.SharpAndRusty.Sync.Mutex<T>.TryLock() -> Esox.SharpAndRusty.Types.Result<Esox.SharpAndRusty.Sync.MutexGuard<T>!, Esox.SharpAndRusty.Types.Error!>
-Esox.SharpAndRusty.Sync.Mutex<T>.TryLockTimeout(System.TimeSpan timeout) -> Esox.SharpAndRusty.Types.Result<Esox.SharpAndRusty.Sync.MutexGuard<T>!, Esox.SharpAndRusty.Types.Error!>
-Esox.SharpAndRusty.Sync.MutexGuard<T>
-Esox.SharpAndRusty.Sync.MutexGuard<T>.Dispose() -> void
-Esox.SharpAndRusty.Sync.MutexGuard<T>.Map<TResult>(System.Func<T, TResult>! mapper) -> TResult
-Esox.SharpAndRusty.Sync.MutexGuard<T>.Update(System.Func<T, T>! updater) -> void
-Esox.SharpAndRusty.Sync.MutexGuard<T>.Value.get -> T
-Esox.SharpAndRusty.Sync.MutexGuard<T>.Value.set -> void
-Esox.SharpAndRusty.Sync.ReadGuard<T>
-Esox.SharpAndRusty.Sync.ReadGuard<T>.Dispose() -> void
-Esox.SharpAndRusty.Sync.ReadGuard<T>.Map<TResult>(System.Func<T, TResult>! mapper) -> TResult
-Esox.SharpAndRusty.Sync.ReadGuard<T>.Value.get -> T
-Esox.SharpAndRusty.Sync.RwLock<T>
-Esox.SharpAndRusty.Sync.RwLock<T>.CurrentReadCount.get -> int
-Esox.SharpAndRusty.Sync.RwLock<T>.Dispose() -> void
-Esox.SharpAndRusty.Sync.RwLock<T>.IntoInner() -> Esox.SharpAndRusty.Types.Result<T, Esox.SharpAndRusty.Types.Error!>
-Esox.SharpAndRusty.Sync.RwLock<T>.IsDisposed.get -> bool
-Esox.SharpAndRusty.Sync.RwLock<T>.IsReadLockHeld.get -> bool
-Esox.SharpAndRusty.Sync.RwLock<T>.IsWriteLockHeld.get -> bool
-Esox.SharpAndRusty.Sync.RwLock<T>.Read() -> Esox.SharpAndRusty.Types.Result<Esox.SharpAndRusty.Sync.ReadGuard<T>!, Esox.SharpAndRusty.Types.Error!>
-Esox.SharpAndRusty.Sync.RwLock<T>.RwLock(T value, System.Threading.LockRecursionPolicy recursionPolicy = System.Threading.LockRecursionPolicy.NoRecursion) -> void
-Esox.SharpAndRusty.Sync.RwLock<T>.TryRead() -> Esox.SharpAndRusty.Types.Result<Esox.SharpAndRusty.Sync.ReadGuard<T>!, Esox.SharpAndRusty.Types.Error!>
-Esox.SharpAndRusty.Sync.RwLock<T>.TryReadTimeout(System.TimeSpan timeout) -> Esox.SharpAndRusty.Types.Result<Esox.SharpAndRusty.Sync.ReadGuard<T>!, Esox.SharpAndRusty.Types.Error!>
-Esox.SharpAndRusty.Sync.RwLock<T>.TryWrite() -> Esox.SharpAndRusty.Types.Result<Esox.SharpAndRusty.Sync.WriteGuard<T>!, Esox.SharpAndRusty.Types.Error!>
-Esox.SharpAndRusty.Sync.RwLock<T>.TryWriteTimeout(System.TimeSpan timeout) -> Esox.SharpAndRusty.Types.Result<Esox.SharpAndRusty.Sync.WriteGuard<T>!, Esox.SharpAndRusty.Types.Error!>
-Esox.SharpAndRusty.Sync.RwLock<T>.Write() -> Esox.SharpAndRusty.Types.Result<Esox.SharpAndRusty.Sync.WriteGuard<T>!, Esox.SharpAndRusty.Types.Error!>
-Esox.SharpAndRusty.Sync.WriteGuard<T>
-Esox.SharpAndRusty.Sync.WriteGuard<T>.Dispose() -> void
-Esox.SharpAndRusty.Sync.WriteGuard<T>.Map<TResult>(System.Func<T, TResult>! mapper) -> TResult
-Esox.SharpAndRusty.Sync.WriteGuard<T>.Update(System.Func<T, T>! updater) -> void
-Esox.SharpAndRusty.Sync.WriteGuard<T>.Value.get -> T
-Esox.SharpAndRusty.Sync.WriteGuard<T>.Value.set -> void
+Esox.SharpAndRusty.Json.EitherJsonConverter<L, R>
+Esox.SharpAndRusty.Json.EitherJsonConverter<L, R>.EitherJsonConverter() -> void
+Esox.SharpAndRusty.Json.ErrorJsonConverter
+Esox.SharpAndRusty.Json.ErrorJsonConverter.ErrorJsonConverter() -> void
+Esox.SharpAndRusty.Json.ErrorJsonConverter.ErrorJsonConverter(bool includeStackTrace) -> void
+Esox.SharpAndRusty.Json.ErrorJsonConverter.ErrorJsonConverter(System.Collections.Generic.IReadOnlyDictionary<string!, System.Text.Json.Serialization.Metadata.JsonTypeInfo!>! metadataTypes) -> void
+Esox.SharpAndRusty.Json.ErrorJsonConverter.ErrorJsonConverter(System.Collections.Generic.IReadOnlyDictionary<string!, System.Text.Json.Serialization.Metadata.JsonTypeInfo!>! metadataTypes, bool includeStackTrace) -> void
+Esox.SharpAndRusty.Json.EsoxJsonConverterFactory
+Esox.SharpAndRusty.Json.EsoxJsonConverterFactory.EsoxJsonConverterFactory() -> void
+Esox.SharpAndRusty.Json.EsoxJsonConverterFactory.EsoxJsonConverterFactory(bool includeStackTrace) -> void
+Esox.SharpAndRusty.Json.EsoxJsonConverterFactory.EsoxJsonConverterFactory(System.Collections.Generic.IReadOnlyDictionary<string!, System.Text.Json.Serialization.Metadata.JsonTypeInfo!>! errorMetadataTypes) -> void
+Esox.SharpAndRusty.Json.EsoxJsonConverterFactory.EsoxJsonConverterFactory(System.Collections.Generic.IReadOnlyDictionary<string!, System.Text.Json.Serialization.Metadata.JsonTypeInfo!>! errorMetadataTypes, bool includeStackTrace) -> void
+Esox.SharpAndRusty.Json.ExtendedResultJsonConverter<T, TE>
+Esox.SharpAndRusty.Json.ExtendedResultJsonConverter<T, TE>.ExtendedResultJsonConverter() -> void
+Esox.SharpAndRusty.Json.OptionJsonConverter<T>
+Esox.SharpAndRusty.Json.OptionJsonConverter<T>.OptionJsonConverter() -> void
+Esox.SharpAndRusty.Json.ResultJsonConverter<T, E>
+Esox.SharpAndRusty.Json.ResultJsonConverter<T, E>.ResultJsonConverter() -> void
+Esox.SharpAndRusty.Json.ValidationJsonConverter<T, E>
+Esox.SharpAndRusty.Json.ValidationJsonConverter<T, E>.ValidationJsonConverter() -> void
 Esox.SharpAndRusty.Types.Either<L, R>
 Esox.SharpAndRusty.Types.Either<L, R>.IsLeft.get -> bool
 Esox.SharpAndRusty.Types.Either<L, R>.IsRight.get -> bool
@@ -250,8 +232,8 @@ Esox.SharpAndRusty.Types.Either<L, R>.Right.Value.get -> R
 Esox.SharpAndRusty.Types.Either<L, R>.Right.Value.init -> void
 Esox.SharpAndRusty.Types.Either<L, R>.RightOption() -> Esox.SharpAndRusty.Types.Option<R>!
 Esox.SharpAndRusty.Types.Either<L, R>.Swap() -> Esox.SharpAndRusty.Types.Either<R, L>!
-Esox.SharpAndRusty.Types.Either<L, R>.TryGetLeft(out L? value) -> bool
-Esox.SharpAndRusty.Types.Either<L, R>.TryGetRight(out R? value) -> bool
+Esox.SharpAndRusty.Types.Either<L, R>.TryGetLeft(out L value) -> bool
+Esox.SharpAndRusty.Types.Either<L, R>.TryGetRight(out R value) -> bool
 Esox.SharpAndRusty.Types.Error
 Esox.SharpAndRusty.Types.Error.CaptureStackTrace(bool includeFileInfo = false) -> Esox.SharpAndRusty.Types.Error!
 Esox.SharpAndRusty.Types.Error.Equals(Esox.SharpAndRusty.Types.Error? other) -> bool
@@ -304,11 +286,16 @@ Esox.SharpAndRusty.Types.ExtendedResult<T, TE>.TryGetValue(out T value) -> bool
 Esox.SharpAndRusty.Types.ExtendedResult<T, TE>.UnwrapOr(T defaultValue) -> T
 Esox.SharpAndRusty.Types.ExtendedResult<T, TE>.UnwrapOrElse(System.Func<TE, T>! defaultFactory) -> T
 Esox.SharpAndRusty.Types.Option<T>
+Esox.SharpAndRusty.Types.Option<T>.HasValue.get -> bool
+Esox.SharpAndRusty.Types.Option<T>.IsEmpty.get -> bool
 Esox.SharpAndRusty.Types.Option<T>.None
 Esox.SharpAndRusty.Types.Option<T>.Some
 Esox.SharpAndRusty.Types.Option<T>.Some.Some(T Value) -> void
 Esox.SharpAndRusty.Types.Option<T>.Some.Value.get -> T
 Esox.SharpAndRusty.Types.Option<T>.Some.Value.init -> void
+Esox.SharpAndRusty.Types.Option<T>.UnwrapOr(T defaultValue) -> T
+Esox.SharpAndRusty.Types.Option<T>.UnwrapOrElse(System.Func<T>! defaultFactory) -> T
+Esox.SharpAndRusty.Types.Result
 Esox.SharpAndRusty.Types.Result<T, E>
 Esox.SharpAndRusty.Types.Result<T, E>.Equals(Esox.SharpAndRusty.Types.Result<T, E> other) -> bool
 Esox.SharpAndRusty.Types.Result<T, E>.ErrorOption() -> Esox.SharpAndRusty.Types.Option<E>!
@@ -340,6 +327,7 @@ Esox.SharpAndRusty.Types.Validation<T, E>.IsFailure.get -> bool
 Esox.SharpAndRusty.Types.Validation<T, E>.IsSuccess.get -> bool
 Esox.SharpAndRusty.Types.Validation<T, E>.Map<TResult>(System.Func<T, TResult>! mapper) -> Esox.SharpAndRusty.Types.Validation<TResult, E>!
 Esox.SharpAndRusty.Types.Validation<T, E>.MapErrors<E2>(System.Func<E, E2>! errorMapper) -> Esox.SharpAndRusty.Types.Validation<T, E2>!
+Esox.SharpAndRusty.Types.Validation<T, E>.Match(System.Action<T>! onSuccess, System.Action<System.Collections.Immutable.ImmutableList<E>!>! onFailure) -> void
 Esox.SharpAndRusty.Types.Validation<T, E>.Match<TResult>(System.Func<T, TResult>! onSuccess, System.Func<System.Collections.Immutable.ImmutableList<E>!, TResult>! onFailure) -> TResult
 Esox.SharpAndRusty.Types.Validation<T, E>.Success
 Esox.SharpAndRusty.Types.Validation<T, E>.Success.Success(T Value) -> void
@@ -348,7 +336,21 @@ Esox.SharpAndRusty.Types.Validation<T, E>.Success.Value.init -> void
 Esox.SharpAndRusty.Types.Validation<T, E>.ToResult(System.Func<System.Collections.Immutable.ImmutableList<E>!, E>! errorCombiner) -> Esox.SharpAndRusty.Types.Result<T, E>
 Esox.SharpAndRusty.Types.Validation<T, E>.ToResultFirstError() -> Esox.SharpAndRusty.Types.Result<T, E>
 Esox.SharpAndRusty.Types.Validation<T, E>.TryGetErrors(out System.Collections.Immutable.ImmutableList<E>! errors) -> bool
-Esox.SharpAndRusty.Types.Validation<T, E>.TryGetValue(out T? value) -> bool
+Esox.SharpAndRusty.Types.Validation<T, E>.TryGetValue(out T value) -> bool
+override Esox.SharpAndRusty.Json.EitherJsonConverter<L, R>.Read(ref System.Text.Json.Utf8JsonReader reader, System.Type! typeToConvert, System.Text.Json.JsonSerializerOptions! options) -> Esox.SharpAndRusty.Types.Either<L, R>!
+override Esox.SharpAndRusty.Json.EitherJsonConverter<L, R>.Write(System.Text.Json.Utf8JsonWriter! writer, Esox.SharpAndRusty.Types.Either<L, R>! value, System.Text.Json.JsonSerializerOptions! options) -> void
+override Esox.SharpAndRusty.Json.ErrorJsonConverter.Read(ref System.Text.Json.Utf8JsonReader reader, System.Type! typeToConvert, System.Text.Json.JsonSerializerOptions! options) -> Esox.SharpAndRusty.Types.Error!
+override Esox.SharpAndRusty.Json.ErrorJsonConverter.Write(System.Text.Json.Utf8JsonWriter! writer, Esox.SharpAndRusty.Types.Error! value, System.Text.Json.JsonSerializerOptions! options) -> void
+override Esox.SharpAndRusty.Json.EsoxJsonConverterFactory.CanConvert(System.Type! typeToConvert) -> bool
+override Esox.SharpAndRusty.Json.EsoxJsonConverterFactory.CreateConverter(System.Type! typeToConvert, System.Text.Json.JsonSerializerOptions! options) -> System.Text.Json.Serialization.JsonConverter!
+override Esox.SharpAndRusty.Json.ExtendedResultJsonConverter<T, TE>.Read(ref System.Text.Json.Utf8JsonReader reader, System.Type! typeToConvert, System.Text.Json.JsonSerializerOptions! options) -> Esox.SharpAndRusty.Types.ExtendedResult<T, TE>!
+override Esox.SharpAndRusty.Json.ExtendedResultJsonConverter<T, TE>.Write(System.Text.Json.Utf8JsonWriter! writer, Esox.SharpAndRusty.Types.ExtendedResult<T, TE>! value, System.Text.Json.JsonSerializerOptions! options) -> void
+override Esox.SharpAndRusty.Json.OptionJsonConverter<T>.Read(ref System.Text.Json.Utf8JsonReader reader, System.Type! typeToConvert, System.Text.Json.JsonSerializerOptions! options) -> Esox.SharpAndRusty.Types.Option<T>!
+override Esox.SharpAndRusty.Json.OptionJsonConverter<T>.Write(System.Text.Json.Utf8JsonWriter! writer, Esox.SharpAndRusty.Types.Option<T>! value, System.Text.Json.JsonSerializerOptions! options) -> void
+override Esox.SharpAndRusty.Json.ResultJsonConverter<T, E>.Read(ref System.Text.Json.Utf8JsonReader reader, System.Type! typeToConvert, System.Text.Json.JsonSerializerOptions! options) -> Esox.SharpAndRusty.Types.Result<T, E>
+override Esox.SharpAndRusty.Json.ResultJsonConverter<T, E>.Write(System.Text.Json.Utf8JsonWriter! writer, Esox.SharpAndRusty.Types.Result<T, E> value, System.Text.Json.JsonSerializerOptions! options) -> void
+override Esox.SharpAndRusty.Json.ValidationJsonConverter<T, E>.Read(ref System.Text.Json.Utf8JsonReader reader, System.Type! typeToConvert, System.Text.Json.JsonSerializerOptions! options) -> Esox.SharpAndRusty.Types.Validation<T, E>!
+override Esox.SharpAndRusty.Json.ValidationJsonConverter<T, E>.Write(System.Text.Json.Utf8JsonWriter! writer, Esox.SharpAndRusty.Types.Validation<T, E>! value, System.Text.Json.JsonSerializerOptions! options) -> void
 override Esox.SharpAndRusty.Types.Either<L, R>.Left.ToString() -> string!
 override Esox.SharpAndRusty.Types.Either<L, R>.Right.ToString() -> string!
 override Esox.SharpAndRusty.Types.Either<L, R>.ToString() -> string!
@@ -391,7 +393,16 @@ static Esox.SharpAndRusty.Types.ExtendedResult<T, TE>.implicit operator Esox.Sha
 static Esox.SharpAndRusty.Types.ExtendedResult<T, TE>.Ok(T value) -> Esox.SharpAndRusty.Types.ExtendedResult<T, TE>!
 static Esox.SharpAndRusty.Types.ExtendedResult<T, TE>.Try(System.Func<T>! operation, System.Func<System.Exception!, TE>! errorHandler) -> Esox.SharpAndRusty.Types.ExtendedResult<T, TE>!
 static Esox.SharpAndRusty.Types.ExtendedResult<T, TE>.TryAsync(System.Func<System.Threading.Tasks.Task<T>!>! operation, System.Func<System.Exception!, TE>! errorHandler) -> System.Threading.Tasks.Task<Esox.SharpAndRusty.Types.ExtendedResult<T, TE>!>!
+static Esox.SharpAndRusty.Types.ExtendedResult<T, TE>.TryAsync(System.Func<System.Threading.Tasks.Task<T>!>! operation, System.Func<System.Exception!, TE>! errorHandler, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Esox.SharpAndRusty.Types.ExtendedResult<T, TE>!>!
 static Esox.SharpAndRusty.Types.Option<T>.implicit operator Esox.SharpAndRusty.Types.Option<T>!(T value) -> Esox.SharpAndRusty.Types.Option<T>!
+static Esox.SharpAndRusty.Types.Result.Ok() -> Esox.SharpAndRusty.Types.Result<Esox.SharpAndRusty.Types.Unit, Esox.SharpAndRusty.Types.Error!>
+static Esox.SharpAndRusty.Types.Result.Ok<E>() -> Esox.SharpAndRusty.Types.Result<Esox.SharpAndRusty.Types.Unit, E>
+static Esox.SharpAndRusty.Types.Result.Try<T>(System.Func<T>! func) -> Esox.SharpAndRusty.Types.Result<T, System.Exception!>
+static Esox.SharpAndRusty.Types.Result.Try<T, E>(System.Func<T>! func, System.Func<System.Exception!, E>! errorMapper) -> Esox.SharpAndRusty.Types.Result<T, E>
+static Esox.SharpAndRusty.Types.Result.TryAsync<T>(System.Func<System.Threading.Tasks.Task<T>!>! asyncFunc) -> System.Threading.Tasks.Task<Esox.SharpAndRusty.Types.Result<T, System.Exception!>>!
+static Esox.SharpAndRusty.Types.Result.TryAsync<T>(System.Func<System.Threading.Tasks.Task<T>!>! asyncFunc, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Esox.SharpAndRusty.Types.Result<T, System.Exception!>>!
+static Esox.SharpAndRusty.Types.Result.TryAsync<T, E>(System.Func<System.Threading.Tasks.Task<T>!>! asyncFunc, System.Func<System.Exception!, E>! errorMapper) -> System.Threading.Tasks.Task<Esox.SharpAndRusty.Types.Result<T, E>>!
+static Esox.SharpAndRusty.Types.Result.TryAsync<T, E>(System.Func<System.Threading.Tasks.Task<T>!>! asyncFunc, System.Func<System.Exception!, E>! errorMapper, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Esox.SharpAndRusty.Types.Result<T, E>>!
 static Esox.SharpAndRusty.Types.Result<T, E>.Err(E error) -> Esox.SharpAndRusty.Types.Result<T, E>
 static Esox.SharpAndRusty.Types.Result<T, E>.implicit operator Esox.SharpAndRusty.Types.Result<T, E>(E error) -> Esox.SharpAndRusty.Types.Result<T, E>
 static Esox.SharpAndRusty.Types.Result<T, E>.implicit operator Esox.SharpAndRusty.Types.Result<T, E>(T value) -> Esox.SharpAndRusty.Types.Result<T, E>
@@ -400,6 +411,7 @@ static Esox.SharpAndRusty.Types.Result<T, E>.operator !=(Esox.SharpAndRusty.Type
 static Esox.SharpAndRusty.Types.Result<T, E>.operator ==(Esox.SharpAndRusty.Types.Result<T, E> left, Esox.SharpAndRusty.Types.Result<T, E> right) -> bool
 static Esox.SharpAndRusty.Types.Result<T, E>.Try(System.Func<T>! operation, System.Func<System.Exception!, E>! errorHandler) -> Esox.SharpAndRusty.Types.Result<T, E>
 static Esox.SharpAndRusty.Types.Result<T, E>.TryAsync(System.Func<System.Threading.Tasks.Task<T>!>! operation, System.Func<System.Exception!, E>! errorHandler) -> System.Threading.Tasks.Task<Esox.SharpAndRusty.Types.Result<T, E>>!
+static Esox.SharpAndRusty.Types.Result<T, E>.TryAsync(System.Func<System.Threading.Tasks.Task<T>!>! operation, System.Func<System.Exception!, E>! errorHandler, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Esox.SharpAndRusty.Types.Result<T, E>>!
 static Esox.SharpAndRusty.Types.Unit.operator !=(Esox.SharpAndRusty.Types.Unit left, Esox.SharpAndRusty.Types.Unit right) -> bool
 static Esox.SharpAndRusty.Types.Unit.operator <(Esox.SharpAndRusty.Types.Unit left, Esox.SharpAndRusty.Types.Unit right) -> bool
 static Esox.SharpAndRusty.Types.Unit.operator <=(Esox.SharpAndRusty.Types.Unit left, Esox.SharpAndRusty.Types.Unit right) -> bool

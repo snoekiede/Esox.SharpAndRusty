@@ -150,6 +150,64 @@ public class ExtendedResultTests
     }
 
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TryAsync_OperationCancellation_PropagatesWithoutMapping(bool withToken)
+    {
+        var mapped = false;
+        string Map(Exception _) { mapped = true; return "error"; }
+        using var cts = new CancellationTokenSource();
+        cts.Cancel();
+
+        Task<int> SynchronousCancellation() => throw new OperationCanceledException();
+        Task<int> AsynchronousCancellation() => Task.FromCanceled<int>(cts.Token);
+        foreach (var operation in new Func<Task<int>>[] { SynchronousCancellation, AsynchronousCancellation })
+        {
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => withToken
+                ? ExtendedResult<int, string>.TryAsync(operation, Map, CancellationToken.None)
+                : ExtendedResult<int, string>.TryAsync(operation, Map));
+        }
+        Assert.False(mapped);
+    }
+
+    [Fact]
+    public async Task TryAsync_TokenIsCheckedBeforeInvocationOnly()
+    {
+        using var cts = new CancellationTokenSource();
+        cts.Cancel();
+        var called = false;
+        Task<int> Operation() { called = true; return Task.FromResult(1); }
+        string Map(Exception _) { called = true; return "error"; }
+
+        var exception = await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            ExtendedResult<int, string>.TryAsync(Operation, Map, cts.Token));
+        Assert.Equal(cts.Token, exception.CancellationToken);
+        Assert.False(called);
+
+        using var later = new CancellationTokenSource();
+        var completion = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var pending = ExtendedResult<int, string>.TryAsync(() => completion.Task, Map, later.Token);
+        later.Cancel();
+        completion.SetResult(42);
+        Assert.True((await pending).TryGetValue(out var value));
+        Assert.Equal(42, value);
+    }
+
+    [Fact]
+    public async Task TryAsync_TokenOverload_MapsErrorsAndValidatesArguments()
+    {
+        var failure = new InvalidOperationException("failed");
+        var result = await ExtendedResult<int, string>.TryAsync(() => Task.FromException<int>(failure), ex => ex.Message, CancellationToken.None);
+        Assert.True(result.TryGetError(out var error));
+        Assert.Equal("failed", error);
+        Assert.Equal("operation", (await Assert.ThrowsAsync<ArgumentNullException>(() => ExtendedResult<int, string>.TryAsync(null!, _ => "error", CancellationToken.None))).ParamName);
+        Assert.Equal("errorHandler", (await Assert.ThrowsAsync<ArgumentNullException>(() => ExtendedResult<int, string>.TryAsync(() => Task.FromResult(1), null!, CancellationToken.None))).ParamName);
+        var mapperFailure = new InvalidOperationException("mapper failed");
+        Assert.Same(mapperFailure, await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            ExtendedResult<int, string>.TryAsync(() => Task.FromException<int>(failure), _ => throw mapperFailure, CancellationToken.None)));
+    }
+
     [Fact]
     public void Match_Success_ExecutesSuccessFunction()
     {

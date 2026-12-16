@@ -13,7 +13,7 @@ public class ResultOptionAccessTests
         var valueOption = result.ValueOption();
 
         Assert.True(valueOption.IsSome());
-        Assert.Equal(123, valueOption.GetValueOrDefault(0));
+        Assert.Equal(123, valueOption.UnwrapOr(0));
     }
 
     [Fact]
@@ -34,7 +34,7 @@ public class ResultOptionAccessTests
         var errorOption = result.ErrorOption();
 
         Assert.True(errorOption.IsSome());
-        Assert.Equal("boom", errorOption.GetValueOrDefault(""));
+        Assert.Equal("boom", errorOption.UnwrapOr(""));
     }
 
     [Fact]
