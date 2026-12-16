@@ -1,6 +1,8 @@
 using Esox.SharpAndRusty.Extensions;
 using Esox.SharpAndRusty.Types;
 
+#pragma warning disable CS0618 // Verify compatibility of obsolete aliases.
+
 namespace Esox.SharpAndRusty.Tests.Extensions;
 
 public class OptionExtensionsTests

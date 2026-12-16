@@ -356,6 +356,7 @@ static Esox.SharpAndRusty.Types.ExtendedResult<T, TE>.implicit operator Esox.Sha
 static Esox.SharpAndRusty.Types.ExtendedResult<T, TE>.Ok(T value) -> Esox.SharpAndRusty.Types.ExtendedResult<T, TE>!
 static Esox.SharpAndRusty.Types.ExtendedResult<T, TE>.Try(System.Func<T>! operation, System.Func<System.Exception!, TE>! errorHandler) -> Esox.SharpAndRusty.Types.ExtendedResult<T, TE>!
 static Esox.SharpAndRusty.Types.ExtendedResult<T, TE>.TryAsync(System.Func<System.Threading.Tasks.Task<T>!>! operation, System.Func<System.Exception!, TE>! errorHandler) -> System.Threading.Tasks.Task<Esox.SharpAndRusty.Types.ExtendedResult<T, TE>!>!
+static Esox.SharpAndRusty.Types.ExtendedResult<T, TE>.TryAsync(System.Func<System.Threading.Tasks.Task<T>!>! operation, System.Func<System.Exception!, TE>! errorHandler, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Esox.SharpAndRusty.Types.ExtendedResult<T, TE>!>!
 static Esox.SharpAndRusty.Types.Option<T>.implicit operator Esox.SharpAndRusty.Types.Option<T>!(T value) -> Esox.SharpAndRusty.Types.Option<T>!
 static Esox.SharpAndRusty.Types.Result.Ok() -> Esox.SharpAndRusty.Types.Result<Esox.SharpAndRusty.Types.Unit, Esox.SharpAndRusty.Types.Error!>
 static Esox.SharpAndRusty.Types.Result.Ok<E>() -> Esox.SharpAndRusty.Types.Result<Esox.SharpAndRusty.Types.Unit, E>
@@ -373,6 +374,7 @@ static Esox.SharpAndRusty.Types.Result<T, E>.operator !=(Esox.SharpAndRusty.Type
 static Esox.SharpAndRusty.Types.Result<T, E>.operator ==(Esox.SharpAndRusty.Types.Result<T, E> left, Esox.SharpAndRusty.Types.Result<T, E> right) -> bool
 static Esox.SharpAndRusty.Types.Result<T, E>.Try(System.Func<T>! operation, System.Func<System.Exception!, E>! errorHandler) -> Esox.SharpAndRusty.Types.Result<T, E>
 static Esox.SharpAndRusty.Types.Result<T, E>.TryAsync(System.Func<System.Threading.Tasks.Task<T>!>! operation, System.Func<System.Exception!, E>! errorHandler) -> System.Threading.Tasks.Task<Esox.SharpAndRusty.Types.Result<T, E>>!
+static Esox.SharpAndRusty.Types.Result<T, E>.TryAsync(System.Func<System.Threading.Tasks.Task<T>!>! operation, System.Func<System.Exception!, E>! errorHandler, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Esox.SharpAndRusty.Types.Result<T, E>>!
 static Esox.SharpAndRusty.Types.Unit.operator !=(Esox.SharpAndRusty.Types.Unit left, Esox.SharpAndRusty.Types.Unit right) -> bool
 static Esox.SharpAndRusty.Types.Unit.operator <(Esox.SharpAndRusty.Types.Unit left, Esox.SharpAndRusty.Types.Unit right) -> bool
 static Esox.SharpAndRusty.Types.Unit.operator <=(Esox.SharpAndRusty.Types.Unit left, Esox.SharpAndRusty.Types.Unit right) -> bool

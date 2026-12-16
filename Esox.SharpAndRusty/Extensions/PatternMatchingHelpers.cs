@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using Esox.SharpAndRusty.Types;
 
 namespace Esox.SharpAndRusty.Extensions;
@@ -46,6 +47,8 @@ public static class PatternMatchingHelpers
         /// <typeparam name="T">The type of the value in the option.</typeparam>
         /// <param name="defaultValue">The value to return if the option is <c>None</c>.</param>
         /// <returns>The contained value if <c>Some</c>, otherwise <paramref name="defaultValue" />.</returns>
+        [Obsolete("Use UnwrapOr instead.")]
+        [EditorBrowsable(EditorBrowsableState.Never)]
         public T GetOrDefault(T defaultValue) => option is Option<T>.Some some ? some.Value : defaultValue;
 
         /// <summary>
@@ -54,6 +57,8 @@ public static class PatternMatchingHelpers
         /// <typeparam name="T">The type of the value in the option.</typeparam>
         /// <param name="defaultFactory">A function that produces a default value.</param>
         /// <returns>The contained value if <c>Some</c>, otherwise the value produced by <paramref name="defaultFactory" />.</returns>
+        [Obsolete("Use UnwrapOrElse instead.")]
+        [EditorBrowsable(EditorBrowsableState.Never)]
         public T GetOrElse(Func<T> defaultFactory)
         {
             ArgumentNullException.ThrowIfNull(defaultFactory);
@@ -87,6 +92,8 @@ public static class PatternMatchingHelpers
         /// <typeparam name="E">The type of the error value.</typeparam>
         /// <param name="action">The action to execute on the success value.</param>
         /// <returns>The original result for method chaining.</returns>
+        [Obsolete("Use Inspect instead.")]
+        [EditorBrowsable(EditorBrowsableState.Never)]
         public Result<T, E> OnSuccess(Action<T> action)
         {
             ArgumentNullException.ThrowIfNull(action, nameof(action));
@@ -103,6 +110,8 @@ public static class PatternMatchingHelpers
         /// <typeparam name="E">The type of the error value.</typeparam>
         /// <param name="action">The action to execute on the error value.</param>
         /// <returns>The original result for method chaining.</returns>
+        [Obsolete("Use InspectErr instead.")]
+        [EditorBrowsable(EditorBrowsableState.Never)]
         public Result<T, E> OnFailure(Action<E> action)
         {
             ArgumentNullException.ThrowIfNull(action, nameof(action));
@@ -120,6 +129,8 @@ public static class PatternMatchingHelpers
         /// <param name="onSuccess">The action to execute on success.</param>
         /// <param name="onFailure">The action to execute on failure.</param>
         /// <returns>The original result for method chaining.</returns>
+        [Obsolete("Use Tap instead.")]
+        [EditorBrowsable(EditorBrowsableState.Never)]
         public Result<T, E> Do(
             Action<T> onSuccess,
             Action<E> onFailure)
@@ -141,6 +152,8 @@ public static class PatternMatchingHelpers
         /// <typeparam name="E">The type of the error value.</typeparam>
         /// <param name="defaultValue">The value to return if the result is an error.</param>
         /// <returns>The success value if successful, otherwise <paramref name="defaultValue" />.</returns>
+        [Obsolete("Use UnwrapOr instead.")]
+        [EditorBrowsable(EditorBrowsableState.Never)]
         public T GetValueOrDefault(T defaultValue) => result.TryGetValue(out var value) ? value : defaultValue;
 
 
@@ -151,6 +164,8 @@ public static class PatternMatchingHelpers
         /// <typeparam name="E">The type of the error value.</typeparam>
         /// <param name="defaultFactory">A function that produces a default value from the error.</param>
         /// <returns>The success value if successful, otherwise the value produced by <paramref name="defaultFactory" />.</returns>
+        [Obsolete("Use UnwrapOrElse instead.")]
+        [EditorBrowsable(EditorBrowsableState.Never)]
         public T GetValueOrElse(Func<E, T> defaultFactory)
         {
             ArgumentNullException.ThrowIfNull(defaultFactory, nameof(defaultFactory));
@@ -189,6 +204,8 @@ public static class PatternMatchingHelpers
         /// <returns>
         ///     <c>Some</c> containing the success value if the result is successful; otherwise, <c>None</c>.
         /// </returns>
+        [Obsolete("Use ValueOption instead.")]
+        [EditorBrowsable(EditorBrowsableState.Never)]
         public Option<T> ToOption() =>
             result.TryGetValue(out var value)
                 ? new Option<T>.Some(value)

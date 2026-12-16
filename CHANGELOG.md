@@ -16,7 +16,9 @@ and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2
 
 ### Changed
 
+- Duplicate Option and Result extension aliases are obsolete and hidden from IntelliSense but remain callable. Use `UnwrapOr` / `UnwrapOrElse`, `Inspect` / `InspectErr` / `Tap`, and `ValueOption` instead; obsolete calls produce compiler warnings.
 - **Breaking:** Uninitialized `Result<T, E>` values, including default array elements, throw `InvalidOperationException` when their state is inspected instead of presenting a failure with a default error. Create values with `Ok` or `Err` before use.
+- **Breaking (2.0):** `Result<T, E>.TryAsync` and `ExtendedResult<T, TE>.TryAsync` propagate `OperationCanceledException` instead of mapping it. New overloads accept a cancellation token checked before invocation; the token is not passed to the operation or observed after it starts.
 - **Breaking (2.0):** Result collection `SequenceAsync`, `TraverseAsync`, and `TraverseParallelAsync` preserve the original error type and value instead of converting errors to `Error`. The sequential methods now propagate cancellation as `OperationCanceledException` rather than returning an interrupted `Error`.
 - Corrected `TryGet` nullable annotations for `Result`, `ExtendedResult`, `Validation`, and `Either`. Explicit null payloads remain supported, so callers using nullable type arguments must check extracted values.
 - The analyzer recognizes parenthesized awaited calls and documents that assignment or member access counts as use, not proof of handling.

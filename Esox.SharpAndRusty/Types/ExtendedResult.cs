@@ -240,22 +240,41 @@ public abstract record ExtendedResult<T, TE>
 
 
     /// <summary>
-    ///     Executes an asynchronous operation and wraps the result in a Result type.
-    ///     If the operation throws an exception, it is caught and converted to an error using the error handler.
+    ///     Executes an asynchronous operation, mapping exceptions other than cancellation to an error.
     /// </summary>
     /// <param name="operation">The asynchronous operation to execute.</param>
     /// <param name="errorHandler">A function that converts an exception to an error value.</param>
     /// <returns>A task representing the asynchronous operation, containing the result.</returns>
     /// <exception cref="ArgumentNullException">Thrown when operation or errorHandler is null.</exception>
-    public static async Task<ExtendedResult<T, TE>> TryAsync(Func<Task<T>> operation, Func<Exception, TE> errorHandler)
+    /// <exception cref="OperationCanceledException">Thrown if the operation is cancelled.</exception>
+    public static Task<ExtendedResult<T, TE>> TryAsync(Func<Task<T>> operation, Func<Exception, TE> errorHandler) =>
+        TryAsync(operation, errorHandler, default);
+
+    /// <summary>
+    ///     Executes an asynchronous operation, mapping exceptions other than cancellation to an error.
+    /// </summary>
+    /// <param name="operation">The asynchronous operation to execute.</param>
+    /// <param name="errorHandler">A function that converts an exception to an error value.</param>
+    /// <param name="cancellationToken">A token checked before the operation is invoked.</param>
+    /// <returns>A task representing the asynchronous operation, containing the result.</returns>
+    /// <remarks>The token is not passed to the operation or observed after it starts.</remarks>
+    /// <exception cref="ArgumentNullException">Thrown when operation or errorHandler is null.</exception>
+    /// <exception cref="OperationCanceledException">Thrown if cancellation is requested or the operation throws it.</exception>
+    public static async Task<ExtendedResult<T, TE>> TryAsync(
+        Func<Task<T>> operation, Func<Exception, TE> errorHandler, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(operation, nameof(operation));
         ArgumentNullException.ThrowIfNull(errorHandler, nameof(errorHandler));
 
         try
         {
+            cancellationToken.ThrowIfCancellationRequested();
             T value = await operation().ConfigureAwait(false);
             return Ok(value);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch (Exception ex)
         {

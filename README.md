@@ -486,7 +486,7 @@ Result<string, Error> contents = await Result.TryAsync(
     () => File.ReadAllTextAsync(path, cancellationToken), Error.FromException, cancellationToken);
 ```
 
-Without a mapper, `Try` and `TryAsync` return `Exception` errors; a mapper chooses another error type. Synchronous `Try` captures all exceptions, including cancellation. `TryAsync` propagates `OperationCanceledException`, checks its token before invoking the operation, and does not pass the token to or cancel the operation automatically. Mapper exceptions propagate. Existing `Result<T, E>.Try`, `TryExtensions`, and `ErrorExtensions` APIs remain available; notably `Result<T, E>.TryAsync` captures cancellation through its error handler rather than propagating it.
+Without a mapper, `Try` and `TryAsync` return `Exception` errors; a mapper chooses another error type. Synchronous `Try` captures all exceptions, including cancellation. The `TryAsync` methods on `Result`, `Result<T, E>`, `ExtendedResult<T, TE>`, `TryExtensions`, and `ErrorExtensions` propagate `OperationCanceledException` and check a supplied token before invoking the operation. They do not pass the token to the operation or observe it after the operation starts. Mapper exceptions propagate.
 
 ### Mapping with Code That Can Throw: `TryMap`
 
@@ -1135,7 +1135,7 @@ A type-safe way to represent optional values explicitly.
 - `option.HasValue` / `option.IsEmpty` - Check the option state
 - `option.UnwrapOr(defaultValue)` - Return the value or a default
 - `option.UnwrapOrElse(defaultFactory)` - Return the value or invoke a parameterless fallback factory; a null factory throws even for `Some`
-- The existing `IsSome()`, `IsNone()`, `GetValueOrDefault`, and `GetValueOrElse` extensions remain available.
+- The existing `IsSome()` and `IsNone()` extensions remain available. The duplicate `GetValueOrDefault`, `GetValueOrElse`, `GetOrDefault`, and `GetOrElse` extensions are obsolete; use `UnwrapOr` and `UnwrapOrElse` instead.
 
 #### Pattern Matching
 ```csharp
@@ -1186,7 +1186,7 @@ var validValues = options
 - `Result<Unit, E> Ok()` - Creates a successful result with no value (like Rust's `Ok(())`); only available when `T` is `Unit`
 - `Result<T, E> Err(E error)` - Creates a failed result
 - `Result<T, E> Try(Func<T> operation, Func<Exception, E> errorHandler)` - Execute operation with exception handling
-- `Task<Result<T, E>> TryAsync(Func<Task<T>> operation, Func<Exception, E> errorHandler)` - Async version of Try
+- `Task<Result<T, E>> TryAsync(Func<Task<T>> operation, Func<Exception, E> errorHandler[, CancellationToken cancellationToken])` - Async version of Try; propagates cancellation
 
 #### Implicit Conversions
 - `implicit operator Result<T, E>(T value)` - Implicitly creates a successful result from a value
@@ -1226,7 +1226,7 @@ Record-based result type. `Success` and `Failure` are sealed records, enabling e
 - `ExtendedResult<Unit, TE> Ok()` - Creates a `Success` with no value (like Rust's `Ok(())`); only available when `T` is `Unit`
 - `ExtendedResult<T, TE> Err(TE error)` - Creates a `Failure` result
 - `ExtendedResult<T, TE> Try(Func<T> operation, Func<Exception, TE> errorHandler)` - Wraps a synchronous operation; throws `ArgumentNullException` when either argument is null
-- `Task<ExtendedResult<T, TE>> TryAsync(Func<Task<T>> operation, Func<Exception, TE> errorHandler)` - Async version of `Try`
+- `Task<ExtendedResult<T, TE>> TryAsync(Func<Task<T>> operation, Func<Exception, TE> errorHandler[, CancellationToken cancellationToken])` - Async version of `Try`; propagates cancellation
 
 #### Implicit Conversions
 - `implicit operator ExtendedResult<T, TE>(T value)` - Converts a value to `Success`

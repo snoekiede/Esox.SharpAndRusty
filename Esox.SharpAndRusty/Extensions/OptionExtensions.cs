@@ -1,4 +1,5 @@
-﻿using Esox.SharpAndRusty.Types;
+﻿using System.ComponentModel;
+using Esox.SharpAndRusty.Types;
 
 namespace Esox.SharpAndRusty.Extensions;
 
@@ -51,6 +52,8 @@ public static class OptionExtensions
         /// </summary>
         /// <param name="defaultValue">The default value to return if the option is <c>None</c>.</param>
         /// <returns>The value contained in the option if it is <c>Some</c>; otherwise, <paramref name="defaultValue" />.</returns>
+        [Obsolete("Use UnwrapOr instead.")]
+        [EditorBrowsable(EditorBrowsableState.Never)]
         public T GetValueOrDefault(T defaultValue) =>
             option is Option<T>.Some some ? some.Value : defaultValue;
 
@@ -63,6 +66,8 @@ public static class OptionExtensions
         ///     The value contained in the option if it is <c>Some</c>; otherwise, the result of invoking
         ///     <paramref name="defaultFactory" />.
         /// </returns>
+        [Obsolete("Use UnwrapOrElse instead.")]
+        [EditorBrowsable(EditorBrowsableState.Never)]
         public T GetValueOrElse(Func<T> defaultFactory)
         {
             ArgumentNullException.ThrowIfNull(defaultFactory);
