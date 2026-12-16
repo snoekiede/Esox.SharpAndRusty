@@ -28,6 +28,40 @@ A production-focused C# library that brings Rust-inspired patterns to .NET, incl
 - ✅ **Multi-targeted**: Core targets .NET 8–11, EF Core targets .NET 8–10, and the analyzer targets .NET Standard 2.0
 - ✨ **Roslyn Analyzer**: Warns about directly ignored Result/Option values; it does not prove complete handling
 
+## System.Text.Json
+
+Serialization is opt-in. In reflection-enabled applications, register `EsoxJsonConverterFactory` in `JsonSerializerOptions.Converters`. Serialize using the declared union type (for example, `Option<int>`, not `Option<int>.Some`).
+
+```csharp
+using System.Text.Json;
+using Esox.SharpAndRusty.Json;
+using Esox.SharpAndRusty.Types;
+
+var options = new JsonSerializerOptions();
+options.Converters.Add(new EsoxJsonConverterFactory());
+var json = JsonSerializer.Serialize(Result<int, string>.Ok(42), options);
+var result = JsonSerializer.Deserialize<Result<int, string>>(json, options);
+```
+
+The fixed, case-sensitive wire format is `{ "case": "ok", "value": 42 }` (or `err`) for `Result`, `some` with a value or `none` without one for `Option`, `left`/`right` for `Either`, and `valid`/`invalid` for `Validation` (invalid values contain a non-empty error array). `Some(null)` is distinct from `None`. Outer null references remain JSON null. Unknown or duplicate union properties and malformed cases are rejected. Naming policies and custom converters apply to payloads, not the fixed envelope. `ExtendedResult` is not covered.
+
+For Native AOT or trimming, **do not use the factory**: it constructs generic types dynamically. Register each closed converter (`ResultJsonConverter<T, E>`, `OptionJsonConverter<T>`, `EitherJsonConverter<L, R>`, `ValidationJsonConverter<T, E>`, and `ErrorJsonConverter`) in the options before creating a source-generated `JsonSerializerContext`. Include each union and payload type in the context. For example:
+
+```csharp
+var options = new JsonSerializerOptions();
+options.Converters.Add(new ResultJsonConverter<int, string>());
+var context = new AppJsonContext(options);
+var json = JsonSerializer.Serialize(Result<int, string>.Ok(42), context.ResultInt32String);
+var result = JsonSerializer.Deserialize(json, context.ResultInt32String);
+
+[JsonSerializable(typeof(Result<int, string>))]
+[JsonSerializable(typeof(int))]
+[JsonSerializable(typeof(string))]
+internal partial class AppJsonContext : JsonSerializerContext { }
+```
+
+Import `System.Text.Json.Serialization` for the context and attribute. `Error` is represented by `message`, numeric `kind`, `source`, `stackTrace`, and `metadata`. Metadata entries contain a type-tagged value. String, Boolean, numeric primitives, `char`, `decimal`, `DateTime`, `DateTimeOffset`, `TimeSpan`, and `Guid` have built-in contracts. Other types, including enums, must be registered explicitly with `new ErrorJsonConverter(new Dictionary<string, JsonTypeInfo> { ["stable-name"] = MyContext.Default.MyType })`; import `System.Text.Json.Serialization.Metadata` and register that converter before the factory. The same names and contracts must be registered by readers. Unregistered types fail with `JsonException`, rather than silently losing metadata. JSON serialization can expose stack traces and metadata; do not send sensitive error details to untrusted clients.
+
 ## Documentation
 
 - 📖 **[Feature Documentation](docs/README.md)** - Detailed guides and API reference
