@@ -83,7 +83,7 @@ public sealed class UnhandledResultCodeFixProvider : CodeFixProvider
         var success = action.Construct(type.TypeArguments[0]);
         var failure = action.Construct(list.Construct(type.TypeArguments[1]));
         return type.GetMembers("Match").OfType<IMethodSymbol>().Any(method =>
-            method.DeclaredAccessibility == Accessibility.Public && !method.IsStatic && !method.IsGenericMethod &&
+            method.DeclaredAccessibilit y == Accessibility.Public && !method.IsStatic && !method.IsGenericMethod &&
             method.ReturnsVoid && method.Parameters.Length == 2 &&
             SymbolEqualityComparer.Default.Equals(method.Parameters[0].Type, success) &&
             SymbolEqualityComparer.Default.Equals(method.Parameters[1].Type, failure));

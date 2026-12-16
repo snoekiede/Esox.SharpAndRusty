@@ -12,7 +12,6 @@
         <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
         <RepositoryUrl>https://github.com/snoekiede/Esox.SharpAndRusty</RepositoryUrl>
         <PackageProjectUrl>https://github.com/snoekiede/Esox.SharpAndRusty</PackageProjectUrl>
-        <Company>Esox Solutions</Company>
         <Authors>Iede Snoek</Authors>
         <Description>Roslyn analyzers for unhandled Result and Option values in Esox.SharpAndRusty.</Description>
         <PackageReadmeFile>README.md</PackageReadmeFile>

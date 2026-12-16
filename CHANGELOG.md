@@ -938,7 +938,7 @@ Result<Unit, string> ValidateInput(string input) { ... }
 - Experimental - Mutex<T> and RwLock<T> (API may change)
 
 **Test Coverage**: 306+ tests (270 production + 36 experimental), 100% pass rate  
-**Maintainer**: Iede Snoek (Esox Solutions)
+**Maintainer**: Iede Snoek
 
 [1.2.4]: https://github.com/snoekiede/Esox.SharpAndRusty/releases/tag/v1.2.4
 [1.2.2]: https://github.com/snoekiede/Esox.SharpAndRusty/releases/tag/v1.2.2

@@ -8,7 +8,6 @@
         <SignAssembly Condition="'$(SignAssembly)' == ''">false</SignAssembly>
         <AssemblyOriginatorKeyFile Condition="'$(EsoxSigningKeyFile)' != ''">$(EsoxSigningKeyFile)</AssemblyOriginatorKeyFile>
         <RepositoryUrl>https://github.com/snoekiede/Esox.SharpAndRusty</RepositoryUrl>
-        <Company>Esox Solutions</Company>
         <Authors>Iede Snoek</Authors>
         <PackageReadmeFile>README.md</PackageReadmeFile>
         <PackageLicenseFile>LICENSE.txt</PackageLicenseFile>
