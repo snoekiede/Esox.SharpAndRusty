@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
 using Esox.SharpAndRusty.Types;
 
 namespace Esox.SharpAndRusty.Json;
@@ -11,6 +12,18 @@ namespace Esox.SharpAndRusty.Json;
 [RequiresUnreferencedCode("The factory creates converters using reflection. Register closed generic converters when trimming.")]
 public sealed class EsoxJsonConverterFactory : JsonConverterFactory
 {
+    private readonly ErrorJsonConverter _errorConverter;
+
+    /// <summary>Creates a factory with built-in error metadata types.</summary>
+    public EsoxJsonConverterFactory() => _errorConverter = new ErrorJsonConverter();
+
+    /// <summary>Creates a factory with additional named error metadata types.</summary>
+    /// <param name="errorMetadataTypes">Additional stable names and JSON contracts for error metadata.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="errorMetadataTypes" /> or a contract is null.</exception>
+    /// <exception cref="ArgumentException">Thrown when a name is empty or a name or type is already registered.</exception>
+    public EsoxJsonConverterFactory(IReadOnlyDictionary<string, JsonTypeInfo> errorMetadataTypes) =>
+        _errorConverter = new ErrorJsonConverter(errorMetadataTypes);
+
     /// <inheritdoc />
     public override bool CanConvert(Type typeToConvert) =>
         typeToConvert == typeof(Error) || GetUnionType(typeToConvert) is not null;
@@ -18,7 +31,7 @@ public sealed class EsoxJsonConverterFactory : JsonConverterFactory
     /// <inheritdoc />
     public override JsonConverter CreateConverter(Type typeToConvert, JsonSerializerOptions options)
     {
-        if (typeToConvert == typeof(Error)) return new ErrorJsonConverter();
+        if (typeToConvert == typeof(Error)) return _errorConverter;
         var unionType = GetUnionType(typeToConvert) ??
             throw new NotSupportedException($"Unsupported type '{typeToConvert}'.");
         var definition = unionType.GetGenericTypeDefinition();

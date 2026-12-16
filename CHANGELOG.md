@@ -12,7 +12,7 @@ and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2
 ### Added
 
 - Analyzer v2 adds opt-in ESOX1004 for potentially throwing `Result` / `ExtendedResult` extraction (`dotnet_diagnostic.ESOX1004.severity = warning`) and IDE fixes to scaffold `Match` or explicitly discard ignored values.
-- Opt-in `System.Text.Json` converters for `Result`, `ExtendedResult`, `Option`, `Either`, `Validation`, and `Error`, including closed-generic converters for source-generated and Native AOT applications. Error metadata preserves registered types; unsupported types are rejected.
+- Opt-in `System.Text.Json` converters for `Result`, `ExtendedResult`, `Option`, `Either`, `Validation`, and `Error`, including closed-generic converters for source-generated and Native AOT applications. The factory can accept custom error metadata type registrations; unsupported types are rejected.
 - The non-generic `Result` helper provides `Ok()` / `Ok<E>()`, `Try`, and `TryAsync` without importing the extensions namespace. `Try` defaults to `Exception` errors; pass a mapper such as `Error.FromException` for other error types. Async cancellation propagates, with the supplied token checked before invocation. Existing entry points remain available.
 - `Option<T>` now provides `HasValue` and `IsEmpty` properties and `UnwrapOr` and `UnwrapOrElse` methods, aligning its fallback naming with `Result<T, E>`. Existing `IsSome()`, `IsNone()`, `GetValueOrDefault`, and `GetValueOrElse` extensions remain available.
 

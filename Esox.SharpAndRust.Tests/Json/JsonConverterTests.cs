@@ -209,6 +209,47 @@ public class JsonConverterTests
         Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<Error>(json, FactoryOptions()));
     }
 
+    [Fact]
+    public void Factory_CustomMetadata_RoundTripsErrorsAndNestedErrors()
+    {
+        var registrations = new Dictionary<string, System.Text.Json.Serialization.Metadata.JsonTypeInfo>
+        {
+            ["metadata-v1"] = TestJsonContext.Default.MetadataValue
+        };
+        var factory = new EsoxJsonConverterFactory(registrations);
+        registrations.Clear();
+        var options = new JsonSerializerOptions { Converters = { factory } };
+        var error = Error.New("cause").WithMetadata("data", new MetadataValue(7)).WithContext("outer").WithMetadata("count", 42);
+        var json = JsonSerializer.Serialize(error, options);
+        Assert.Contains("\"case\":\"metadata-v1\"", json);
+        var restored = JsonSerializer.Deserialize<Error>(json, options)!;
+        Assert.True(restored.Source!.TryGetMetadata("data", out MetadataValue metadata));
+        Assert.Equal(new MetadataValue(7), metadata);
+        Assert.True(restored.TryGetMetadata("count", out int count));
+        Assert.Equal(42, count);
+        var result = Result<int, Error>.Err(error);
+        var nested = JsonSerializer.Deserialize<Result<int, Error>>(JsonSerializer.Serialize(result, options), options);
+        Assert.True(nested.TryGetError(out var nestedError));
+        Assert.True(nestedError.Source!.TryGetMetadata("data", out MetadataValue nestedMetadata));
+        Assert.Equal(new MetadataValue(7), nestedMetadata);
+        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<Error>(json, FactoryOptions()));
+        Assert.Throws<JsonException>(() => JsonSerializer.Serialize(error, FactoryOptions()));
+    }
+
+    [Fact]
+    public void Factory_CustomMetadata_RejectsInvalidRegistrations()
+    {
+        Assert.Throws<ArgumentNullException>(() => new EsoxJsonConverterFactory(null!));
+        Assert.Throws<ArgumentException>(() => new EsoxJsonConverterFactory(new Dictionary<string, System.Text.Json.Serialization.Metadata.JsonTypeInfo>
+        {
+            ["duplicate-int"] = TestJsonContext.Default.Int32
+        }));
+        Assert.Throws<ArgumentException>(() => new EsoxJsonConverterFactory(new Dictionary<string, System.Text.Json.Serialization.Metadata.JsonTypeInfo>
+        {
+            [""] = TestJsonContext.Default.MetadataValue
+        }));
+    }
+
     [Theory]
     [InlineData("{}")]
     [InlineData("{\"case\":\"some\"}")]

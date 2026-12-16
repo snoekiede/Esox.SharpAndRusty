@@ -198,6 +198,7 @@ Esox.SharpAndRusty.Json.ErrorJsonConverter.ErrorJsonConverter() -> void
 Esox.SharpAndRusty.Json.ErrorJsonConverter.ErrorJsonConverter(System.Collections.Generic.IReadOnlyDictionary<string!, System.Text.Json.Serialization.Metadata.JsonTypeInfo!>! metadataTypes) -> void
 Esox.SharpAndRusty.Json.EsoxJsonConverterFactory
 Esox.SharpAndRusty.Json.EsoxJsonConverterFactory.EsoxJsonConverterFactory() -> void
+Esox.SharpAndRusty.Json.EsoxJsonConverterFactory.EsoxJsonConverterFactory(System.Collections.Generic.IReadOnlyDictionary<string!, System.Text.Json.Serialization.Metadata.JsonTypeInfo!>! errorMetadataTypes) -> void
 Esox.SharpAndRusty.Json.ExtendedResultJsonConverter<T, TE>
 Esox.SharpAndRusty.Json.ExtendedResultJsonConverter<T, TE>.ExtendedResultJsonConverter() -> void
 Esox.SharpAndRusty.Json.OptionJsonConverter<T>
