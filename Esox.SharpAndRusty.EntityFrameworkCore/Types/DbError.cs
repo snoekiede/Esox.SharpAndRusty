@@ -1,4 +1,5 @@
-﻿using Microsoft.Data.SqlClient;
+﻿using System.Data.Common;
+using Esox.SharpAndRusty.Types;
 using Microsoft.EntityFrameworkCore;
 
 namespace Esox.SharpAndRusty.EntityFrameworkCore.Types;
@@ -32,7 +33,7 @@ public enum DbErrorKind
 /// <param name="Message">A human-readable description of the error.</param>
 /// <param name="Kind">The category assigned to the error.</param>
 /// <param name="Exception">The originating exception, when available.</param>
-/// <param name="SqlErrorNumber">The SQL Server error number, when available.</param>
+/// <param name="SqlErrorNumber">Reserved for provider-specific SQL Server error numbers; the built-in classifier leaves it null.</param>
 /// <param name="ConstraintName">The database constraint name, when identified.</param>
 /// <param name="IsTransient">Whether retrying the operation may succeed.</param>
 public sealed record DbError(
@@ -43,6 +44,35 @@ public sealed record DbError(
     string? ConstraintName = null,
     bool IsTransient = false)
 {
+    /// <summary>
+    /// Converts this database error to a core error, preserving database details as metadata.
+    /// </summary>
+    /// <returns>A core error containing the database message and classification.</returns>
+    /// <remarks>
+    /// Metadata keys are <c>DbErrorKind</c>, <c>IsTransient</c>, and, when available,
+    /// <c>SqlErrorNumber</c> and <c>ConstraintName</c>. An originating exception becomes a source error.
+    /// </remarks>
+    public Error ToError()
+    {
+        var kind = Kind switch
+        {
+            DbErrorKind.ConstraintViolation or DbErrorKind.ConcurrencyConflict => ErrorKind.InvalidState,
+            DbErrorKind.Timeout => ErrorKind.Timeout,
+            DbErrorKind.ConnectionFailure => ErrorKind.Io,
+            DbErrorKind.Cancelled => ErrorKind.Interrupted,
+            DbErrorKind.QueryFailure => ErrorKind.InvalidOperation,
+            _ => ErrorKind.Other
+        };
+
+        var error = Exception is null
+            ? Error.New(Message, kind)
+            : Error.FromException(Exception).WithContext(Message).WithKind(kind);
+        error = error.WithMetadata("DbErrorKind", Kind.ToString()).WithMetadata("IsTransient", IsTransient);
+        if (SqlErrorNumber is { } number) error = error.WithMetadata("SqlErrorNumber", number);
+        if (ConstraintName is { } constraintName) error = error.WithMetadata("ConstraintName", constraintName);
+        return error;
+    }
+
     /// <summary>
     /// Creates a database error from an exception raised during an operation.
     /// </summary>
@@ -67,7 +97,7 @@ public sealed record DbError(
 
         if (exception is DbUpdateException dbUpdateException) return FromDbUpdateException(dbUpdateException);
 
-        if (exception is SqlException sqlException) return FromSqlException(sqlException);
+        if (exception is DbException dbException) return FromDbException(dbException, exception, DbErrorKind.UpdateFailure);
 
         if (exception is InvalidOperationException)
             return new DbError(exception.Message, DbErrorKind.QueryFailure, exception);
@@ -77,7 +107,8 @@ public sealed record DbError(
 
     private static DbError FromDbUpdateException(DbUpdateException exception)
     {
-        if (exception.InnerException is SqlException sqlException) return FromSqlException(sqlException);
+        for (var inner = exception.InnerException; inner is not null; inner = inner.InnerException)
+            if (inner is DbException dbException) return FromDbException(dbException, exception, DbErrorKind.UpdateFailure);
 
         if (LooksLikeConstraintViolation(exception.Message) ||
             LooksLikeConstraintViolation(exception.InnerException?.Message))
@@ -85,30 +116,30 @@ public sealed record DbError(
                 exception.Message,
                 DbErrorKind.ConstraintViolation,
                 exception,
-                ConstraintName: TryExtractConstraintName(exception.Message));
+                ConstraintName: TryExtractConstraintName(exception.InnerException?.Message) ?? TryExtractConstraintName(exception.Message));
 
         return new DbError(exception.Message, DbErrorKind.UpdateFailure, exception);
     }
 
-    private static DbError FromSqlException(SqlException exception)
+    private static DbError FromDbException(DbException providerException, Exception original, DbErrorKind fallback)
     {
-        var kind = exception.Number switch
+        var state = providerException.SqlState;
+        var kind = state switch
         {
-            2601 or 2627 or 547 or 515 => DbErrorKind.ConstraintViolation,
-            -2 => DbErrorKind.Timeout,
-            1205 or 4060 or 10053 or 10054 or 10060 => DbErrorKind.ConnectionFailure,
-            _ => DbErrorKind.UpdateFailure
+            { Length: 5 } when state.StartsWith("23", StringComparison.Ordinal) => DbErrorKind.ConstraintViolation,
+            { Length: 5 } when state.StartsWith("40", StringComparison.Ordinal) => DbErrorKind.ConcurrencyConflict,
+            { Length: 5 } when state.StartsWith("08", StringComparison.Ordinal) => DbErrorKind.ConnectionFailure,
+            "HYT00" or "HYT01" => DbErrorKind.Timeout,
+            _ when LooksLikeConstraintViolation(providerException.Message) || LooksLikeConstraintViolation(original.Message) => DbErrorKind.ConstraintViolation,
+            _ => fallback
         };
 
-        var isTransient = exception.Number is 1205 or -2 or 4060 or 10053 or 10054 or 10060;
-
         return new DbError(
-            exception.Message,
+            original.Message,
             kind,
-            exception,
-            exception.Number,
-            TryExtractConstraintName(exception.Message),
-            isTransient);
+            original,
+            ConstraintName: TryExtractConstraintName(providerException.Message) ?? TryExtractConstraintName(original.Message),
+            IsTransient: providerException.IsTransient || state is "40001" or "40P01" or "HYT00" or "HYT01");
     }
 
     private static bool LooksLikeConstraintViolation(string? message)
@@ -128,10 +159,16 @@ public sealed record DbError(
 
         const string marker = "constraint '";
         var markerIndex = message.IndexOf(marker, StringComparison.OrdinalIgnoreCase);
+        var quote = '\'';
+        if (markerIndex < 0)
+        {
+            markerIndex = message.IndexOf("constraint \"", StringComparison.OrdinalIgnoreCase);
+            quote = '"';
+        }
         if (markerIndex < 0) return null;
 
         var start = markerIndex + marker.Length;
-        var end = message.IndexOf('\'', start);
+        var end = message.IndexOf(quote, start);
         if (end <= start) return null;
 
         return message[start..end];

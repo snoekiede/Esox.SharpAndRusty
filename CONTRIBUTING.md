@@ -781,4 +781,4 @@ dotnet pack -c Release
 
 **Last Updated:** 2025
 **Version:** 1.2.3
-**Maintainer:** Iede Snoek (Esox Solutions)
+**Maintainer:** Iede Snoek

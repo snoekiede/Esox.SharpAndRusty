@@ -11,7 +11,6 @@
         <Description>Entity Framework Core extensions for Esox.SharpAndRusty Result and Option types.</Description>
         <Copyright>(c) 2026 Esox Solutions</Copyright>
         <Authors>Iede Snoek</Authors>
-        <Company>Esox Solutions</Company>
         <RepositoryUrl>https://github.com/snoekiede/Esox.SharpAndRusty</RepositoryUrl>
         <PublishRepositoryUrl>true</PublishRepositoryUrl>
         <EmbedUntrackedSources>true</EmbedUntrackedSources>
@@ -25,13 +24,9 @@
     </ItemGroup>
 
     <ItemGroup>
-        <PackageReference Include="Microsoft.Data.SqlClient" Version="6.1.2"/>
         <PackageReference Include="Microsoft.EntityFrameworkCore" Version="8.0.18" Condition="'$(TargetFramework)' == 'net8.0'"/>
         <PackageReference Include="Microsoft.EntityFrameworkCore" Version="9.0.5" Condition="'$(TargetFramework)' == 'net9.0'"/>
         <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.0" Condition="'$(TargetFramework)' == 'net10.0'"/>
-        <PackageReference Include="System.Security.Cryptography.Pkcs" Version="8.0.2" Condition="'$(TargetFramework)' == 'net8.0'" />
-        <PackageReference Include="System.Security.Cryptography.Pkcs" Version="9.0.21" Condition="'$(TargetFramework)' == 'net9.0'" />
-        <PackageReference Include="System.Security.Cryptography.Pkcs" Version="9.0.21" Condition="'$(TargetFramework)' == 'net10.0'" />
     </ItemGroup>
 
     <ItemGroup>
