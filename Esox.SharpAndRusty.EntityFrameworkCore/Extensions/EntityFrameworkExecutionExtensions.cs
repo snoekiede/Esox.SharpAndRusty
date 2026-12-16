@@ -1,4 +1,5 @@
-﻿using Esox.SharpAndRusty.EntityFrameworkCore.Types;
+﻿using System.Data.Common;
+using Esox.SharpAndRusty.EntityFrameworkCore.Types;
 using Esox.SharpAndRusty.Types;
 using Microsoft.EntityFrameworkCore;
 
@@ -10,6 +11,61 @@ namespace Esox.SharpAndRusty.EntityFrameworkCore.Extensions;
 public static class EntityFrameworkExecutionExtensions
 {
     /// <summary>
+    /// Executes an operation with its concrete context type and converts supported exceptions to <see cref="DbError" />.
+    /// </summary>
+    /// <typeparam name="TContext">The context type.</typeparam>
+    /// <typeparam name="T">The operation result type.</typeparam>
+    /// <param name="dbContext">The context used to execute the operation.</param>
+    /// <param name="operation">The asynchronous operation to execute.</param>
+    /// <param name="cancellationToken">The token checked before invoking the operation.</param>
+    /// <returns>A result containing the operation value or a mapped database error.</returns>
+    /// <exception cref="OperationCanceledException">The operation or cancellation token was cancelled.</exception>
+    /// <remarks>The token is not passed to the operation.</remarks>
+    public static Task<Result<T, DbError>> ExecuteSafeAsync<TContext, T>(
+        this TContext dbContext,
+        Func<TContext, Task<T>> operation,
+        CancellationToken cancellationToken = default)
+        where TContext : DbContext
+    {
+        ArgumentNullException.ThrowIfNull(dbContext);
+        ArgumentNullException.ThrowIfNull(operation);
+
+        return dbContext.ExecuteSafeAsync((context, _) => operation(context), cancellationToken);
+    }
+
+    /// <summary>
+    /// Executes a cancellation-aware operation with its concrete context type and converts supported exceptions to <see cref="DbError" />.
+    /// </summary>
+    /// <typeparam name="TContext">The context type.</typeparam>
+    /// <typeparam name="T">The operation result type.</typeparam>
+    /// <param name="dbContext">The context used to execute the operation.</param>
+    /// <param name="operation">The asynchronous operation to execute.</param>
+    /// <param name="cancellationToken">The token checked before and passed to the operation.</param>
+    /// <returns>A result containing the operation value or a mapped database error.</returns>
+    /// <exception cref="OperationCanceledException">The operation or cancellation token was cancelled.</exception>
+    /// <remarks>Database, timeout, and invalid-operation exceptions are mapped; other exceptions propagate.</remarks>
+    public static async Task<Result<T, DbError>> ExecuteSafeAsync<TContext, T>(
+        this TContext dbContext,
+        Func<TContext, CancellationToken, Task<T>> operation,
+        CancellationToken cancellationToken = default)
+        where TContext : DbContext
+    {
+        ArgumentNullException.ThrowIfNull(dbContext);
+        ArgumentNullException.ThrowIfNull(operation);
+        cancellationToken.ThrowIfCancellationRequested();
+
+        try
+        {
+            var result = await operation(dbContext, cancellationToken).ConfigureAwait(false);
+            return Result<T, DbError>.Ok(result);
+        }
+        catch (Exception ex) when (ex is DbException or DbUpdateException or TimeoutException or InvalidOperationException)
+        {
+            return Result<T, DbError>.Err(DbError.FromException(ex));
+        }
+    }
+
+    /// <summary>
     /// Executes a database operation and converts supported exceptions to <see cref="DbError" />.
     /// </summary>
     /// <typeparam name="T">The operation result type.</typeparam>
@@ -17,6 +73,8 @@ public static class EntityFrameworkExecutionExtensions
     /// <param name="operation">The asynchronous operation to execute.</param>
     /// <param name="cancellationToken">The token used to cancel the operation.</param>
     /// <returns>A result containing the operation value or a mapped database error.</returns>
+    /// <exception cref="OperationCanceledException">The operation or cancellation token was cancelled.</exception>
+    /// <remarks>The token is checked before invoking the operation but is not passed to it.</remarks>
     public static Task<Result<T, DbError>> ExecuteSafeAsync<T>(
         this DbContext dbContext,
         Func<DbContext, Task<T>> operation,
@@ -29,31 +87,20 @@ public static class EntityFrameworkExecutionExtensions
     }
 
     /// <summary>
-    /// Executes a cancellation-aware database operation and converts exceptions to <see cref="DbError" />.
+    /// Executes a cancellation-aware database operation and converts supported exceptions to <see cref="DbError" />.
     /// </summary>
     /// <typeparam name="T">The operation result type.</typeparam>
     /// <param name="dbContext">The context used to execute the operation.</param>
     /// <param name="operation">The asynchronous operation to execute.</param>
-    /// <param name="cancellationToken">The token passed to the operation.</param>
+    /// <param name="cancellationToken">The token checked before and passed to the operation.</param>
     /// <returns>A result containing the operation value or a mapped database error.</returns>
-    public static async Task<Result<T, DbError>> ExecuteSafeAsync<T>(
+    /// <exception cref="OperationCanceledException">The operation or cancellation token was cancelled.</exception>
+    /// <remarks>Database, timeout, and invalid-operation exceptions are mapped; other exceptions propagate.</remarks>
+    public static Task<Result<T, DbError>> ExecuteSafeAsync<T>(
         this DbContext dbContext,
         Func<DbContext, CancellationToken, Task<T>> operation,
-        CancellationToken cancellationToken = default)
-    {
-        ArgumentNullException.ThrowIfNull(dbContext);
-        ArgumentNullException.ThrowIfNull(operation);
-
-        try
-        {
-            var result = await operation(dbContext, cancellationToken).ConfigureAwait(false);
-            return Result<T, DbError>.Ok(result);
-        }
-        catch (Exception ex)
-        {
-            return Result<T, DbError>.Err(DbError.FromException(ex));
-        }
-    }
+        CancellationToken cancellationToken = default) =>
+        ExecuteSafeAsync<DbContext, T>(dbContext, operation, cancellationToken);
 
     /// <summary>
     /// Saves pending changes and converts database exceptions to <see cref="DbError" />.
@@ -61,6 +108,7 @@ public static class EntityFrameworkExecutionExtensions
     /// <param name="dbContext">The context whose pending changes are saved.</param>
     /// <param name="cancellationToken">The token used to cancel the save operation.</param>
     /// <returns>A result containing the number of affected rows or a mapped database error.</returns>
+    /// <exception cref="OperationCanceledException">The operation or cancellation token was cancelled.</exception>
     public static async Task<Result<int, DbError>> SaveChangesSafeAsync(
         this DbContext dbContext,
         CancellationToken cancellationToken = default)

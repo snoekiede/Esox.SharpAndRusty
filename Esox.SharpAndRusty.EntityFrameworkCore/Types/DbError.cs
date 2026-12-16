@@ -1,4 +1,5 @@
 ﻿using System.Data.Common;
+using Esox.SharpAndRusty.Types;
 using Microsoft.EntityFrameworkCore;
 
 namespace Esox.SharpAndRusty.EntityFrameworkCore.Types;
@@ -44,6 +45,35 @@ public sealed record DbError(
     bool IsTransient = false)
 {
     /// <summary>
+    /// Converts this database error to a core error, preserving database details as metadata.
+    /// </summary>
+    /// <returns>A core error containing the database message and classification.</returns>
+    /// <remarks>
+    /// Metadata keys are <c>DbErrorKind</c>, <c>IsTransient</c>, and, when available,
+    /// <c>SqlErrorNumber</c> and <c>ConstraintName</c>. An originating exception becomes a source error.
+    /// </remarks>
+    public Error ToError()
+    {
+        var kind = Kind switch
+        {
+            DbErrorKind.ConstraintViolation or DbErrorKind.ConcurrencyConflict => ErrorKind.InvalidState,
+            DbErrorKind.Timeout => ErrorKind.Timeout,
+            DbErrorKind.ConnectionFailure => ErrorKind.Io,
+            DbErrorKind.Cancelled => ErrorKind.Interrupted,
+            DbErrorKind.QueryFailure => ErrorKind.InvalidOperation,
+            _ => ErrorKind.Other
+        };
+
+        var error = Exception is null
+            ? Error.New(Message, kind)
+            : Error.FromException(Exception).WithContext(Message).WithKind(kind);
+        error = error.WithMetadata("DbErrorKind", Kind.ToString()).WithMetadata("IsTransient", IsTransient);
+        if (SqlErrorNumber is { } number) error = error.WithMetadata("SqlErrorNumber", number);
+        if (ConstraintName is { } constraintName) error = error.WithMetadata("ConstraintName", constraintName);
+        return error;
+    }
+
+    /// <summary>
     /// Creates a database error from an exception raised during an operation.
     /// </summary>
     /// <param name="exception">The exception to classify.</param>
@@ -86,7 +116,7 @@ public sealed record DbError(
                 exception.Message,
                 DbErrorKind.ConstraintViolation,
                 exception,
-                ConstraintName: TryExtractConstraintName(exception.Message) ?? TryExtractConstraintName(exception.InnerException?.Message));
+                ConstraintName: TryExtractConstraintName(exception.InnerException?.Message) ?? TryExtractConstraintName(exception.Message));
 
         return new DbError(exception.Message, DbErrorKind.UpdateFailure, exception);
     }

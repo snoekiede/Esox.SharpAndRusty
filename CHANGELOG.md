@@ -11,6 +11,8 @@ and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2
 
 ### Added
 
+- EF Core `ExecuteSafeAsync` supports inferred concrete context types, and `FindOrNoneAsync` supports single and composite primary keys using EF Core's tracked-entity lookup.
+- `DbError.ToError()` converts database errors to core errors with database classification and retry metadata.
 - `TryMapAsync` maps async mapper exceptions into typed errors on `Result` and `Task<Result>` while propagating cancellation.
 - `Validation<T, E>.Match` now has an action-based overload for side-effect-only success and failure handling.
 - Analyzer v2 adds opt-in ESOX1004 for potentially throwing `Result` / `ExtendedResult` extraction (`dotnet_diagnostic.ESOX1004.severity = warning`) and IDE fixes to scaffold `Match` or explicitly discard ignored values.
@@ -20,6 +22,7 @@ and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2
 
 ### Changed
 
+- **Breaking (2.0):** EF safe execution propagates cancellation and exceptions outside its supported database, timeout, and invalid-operation categories instead of converting every exception to a database error. Cancellation tokens are checked before invoking the delegate.
 - **Breaking (2.0):** EF Core error classification no longer depends on SQL Server packages. It uses `DbException.SqlState` and `IsTransient`; provider-specific SQL Server number mappings are no longer inferred, and the original EF update exception is retained.
 - Error JSON omits stack traces by default, including in source chains; opt in with `includeStackTrace: true` on the factory or converter. Existing traces in JSON remain readable. Undefined error kinds are rejected during serialization and deserialization.
 - The JSON converter factory handles concrete ExtendedResult, Option, Either, and Validation cases using the same tagged format as their union types; deserialization into a concrete case rejects a different case.

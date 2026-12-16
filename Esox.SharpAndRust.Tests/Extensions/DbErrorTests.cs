@@ -1,5 +1,6 @@
 using System.Data.Common;
 using Esox.SharpAndRusty.EntityFrameworkCore.Types;
+using Esox.SharpAndRusty.Types;
 using Microsoft.EntityFrameworkCore;
 
 namespace Esox.SharpAndRusty.Tests.Extensions;
@@ -18,6 +19,59 @@ public class DbErrorTests
         Assert.Equal(DbErrorKind.ConstraintViolation, error.Kind);
         Assert.Equal("FK_Users_Roles", error.ConstraintName);
         Assert.Same(exception, error.Exception);
+    }
+
+    [Fact]
+    public void FromException_WhenInnerMessageContainsConstraint_ExtractsInnerName()
+    {
+        var inner = new InvalidOperationException("violated constraint 'FK_Inner'");
+        var wrapper = new DbUpdateException("An error occurred while saving the entity changes.", inner);
+        var error = DbError.FromException(wrapper);
+        Assert.Equal(DbErrorKind.ConstraintViolation, error.Kind);
+        Assert.Equal("FK_Inner", error.ConstraintName);
+        Assert.Same(wrapper, error.Exception);
+    }
+
+    [Theory]
+    [InlineData(DbErrorKind.ConstraintViolation, ErrorKind.InvalidState)]
+    [InlineData(DbErrorKind.ConcurrencyConflict, ErrorKind.InvalidState)]
+    [InlineData(DbErrorKind.Timeout, ErrorKind.Timeout)]
+    [InlineData(DbErrorKind.ConnectionFailure, ErrorKind.Io)]
+    [InlineData(DbErrorKind.Cancelled, ErrorKind.Interrupted)]
+    [InlineData(DbErrorKind.QueryFailure, ErrorKind.InvalidOperation)]
+    [InlineData(DbErrorKind.UpdateFailure, ErrorKind.Other)]
+    [InlineData(DbErrorKind.Unknown, ErrorKind.Other)]
+    public void ToError_MapsEveryKindAndAddsMetadata(DbErrorKind kind, ErrorKind expected)
+    {
+        var error = new DbError("database failure", kind, IsTransient: true).ToError();
+        Assert.Equal("database failure", error.Message);
+        Assert.Equal(expected, error.Kind);
+        Assert.True(error.TryGetMetadata("DbErrorKind", out string? originalKind));
+        Assert.Equal(kind.ToString(), originalKind);
+        Assert.True(error.TryGetMetadata("IsTransient", out bool transient));
+        Assert.True(transient);
+        Assert.False(error.TryGetMetadata("SqlErrorNumber", out int _));
+        Assert.False(error.TryGetMetadata("ConstraintName", out string? _));
+        Assert.Null(error.Source);
+    }
+
+    [Fact]
+    public void ToError_PreservesOptionalMetadataAndExceptionChain()
+    {
+        var exception = new InvalidOperationException("outer", new Exception("inner"));
+        var error = new DbError("database failure", DbErrorKind.ConstraintViolation, exception, 1205, "FK_Test").ToError();
+        Assert.Equal("database failure", error.Message);
+        Assert.Equal(ErrorKind.InvalidState, error.Kind);
+        Assert.True(error.TryGetMetadata("SqlErrorNumber", out int number));
+        Assert.Equal(1205, number);
+        Assert.True(error.TryGetMetadata("ConstraintName", out string? name));
+        Assert.Equal("FK_Test", name);
+        Assert.True(error.TryGetMetadata("IsTransient", out bool transient));
+        Assert.False(transient);
+        Assert.NotNull(error.Source);
+        Assert.Equal("outer", error.Source.Message);
+        Assert.NotNull(error.Source.Source);
+        Assert.Equal("inner", error.Source.Source.Message);
     }
 
     [Theory]
@@ -79,6 +133,19 @@ public class DbErrorTests
         var error = DbError.FromException(new DbUpdateException("update failed", provider));
         Assert.Equal(DbErrorKind.UpdateFailure, error.Kind);
         Assert.True(error.IsTransient);
+    }
+
+    [Fact]
+    public void FromException_DoesNotTreatGenericErrorCodeAsSqlServerNumber()
+    {
+        var error = DbError.FromException(new NumberedDbException());
+        Assert.Equal(DbErrorKind.UpdateFailure, error.Kind);
+        Assert.Null(error.SqlErrorNumber);
+    }
+
+    private sealed class NumberedDbException : DbException
+    {
+        public override int ErrorCode => 1205;
     }
 
     private sealed class TestDbException(string message, string? sqlState, bool transient) : DbException(message)
