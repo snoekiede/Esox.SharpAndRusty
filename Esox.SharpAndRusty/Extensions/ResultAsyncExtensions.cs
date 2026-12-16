@@ -39,6 +39,28 @@ public static class ResultAsyncExtensions
             cancellationToken.ThrowIfCancellationRequested();
             return result.Map(mapper);
         }
+
+        /// <summary>Awaits a result and maps its success value with an asynchronous operation that may throw.</summary>
+        /// <typeparam name="U">The type of the mapped value.</typeparam>
+        /// <param name="asyncMapper">The asynchronous function to apply to a success value.</param>
+        /// <param name="exceptionToErrorMapper">Converts mapper exceptions into error values.</param>
+        /// <param name="cancellationToken">A token checked before and after the mapper; it is not passed to either delegate.</param>
+        /// <returns>The mapped result or the original or converted error.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when the task or either delegate is null.</exception>
+        /// <exception cref="OperationCanceledException">Thrown when cancellation is requested or the mapper is cancelled.</exception>
+        /// <remarks>Exceptions from the input task or error mapper propagate unchanged. The token does not cancel the input task or interrupt the mapper.</remarks>
+        public async Task<Result<U, E>> TryMapAsync<U>(
+            Func<T, Task<U>> asyncMapper,
+            Func<Exception, E> exceptionToErrorMapper,
+            CancellationToken cancellationToken = default)
+        {
+            ArgumentNullException.ThrowIfNull(resultTask);
+            ArgumentNullException.ThrowIfNull(asyncMapper);
+            ArgumentNullException.ThrowIfNull(exceptionToErrorMapper);
+
+            var result = await resultTask.ConfigureAwait(false);
+            return await result.TryMapAsync(asyncMapper, exceptionToErrorMapper, cancellationToken).ConfigureAwait(false);
+        }
     }
 
     extension<T, E>(Result<T, E> result)
@@ -76,6 +98,48 @@ public static class ResultAsyncExtensions
             }
 
             var mappedValue = await asyncMapper(value).ConfigureAwait(false);
+            cancellationToken.ThrowIfCancellationRequested();
+            return Result<U, E>.Ok(mappedValue);
+        }
+
+        /// <summary>Maps a success value with an asynchronous operation that may throw.</summary>
+        /// <typeparam name="U">The type of the mapped value.</typeparam>
+        /// <param name="asyncMapper">The asynchronous function to apply to a success value.</param>
+        /// <param name="exceptionToErrorMapper">Converts mapper exceptions into error values.</param>
+        /// <param name="cancellationToken">A token checked before and after the mapper; it is not passed to either delegate.</param>
+        /// <returns>The mapped result or the original or converted error.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when either delegate is null.</exception>
+        /// <exception cref="OperationCanceledException">Thrown when cancellation is requested or the mapper is cancelled.</exception>
+        /// <remarks>Only mapper exceptions other than cancellation are converted. Exceptions from the error mapper propagate unchanged.</remarks>
+        public async Task<Result<U, E>> TryMapAsync<U>(
+            Func<T, Task<U>> asyncMapper,
+            Func<Exception, E> exceptionToErrorMapper,
+            CancellationToken cancellationToken = default)
+        {
+            ArgumentNullException.ThrowIfNull(asyncMapper);
+            ArgumentNullException.ThrowIfNull(exceptionToErrorMapper);
+            cancellationToken.ThrowIfCancellationRequested();
+
+            if (!result.TryGetValue(out var value))
+            {
+                if (result.TryGetError(out var error)) return Result<U, E>.Err(error);
+                throw new InvalidOperationException("Result is neither success nor failure.");
+            }
+
+            U mappedValue;
+            try
+            {
+                mappedValue = await asyncMapper(value).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                return Result<U, E>.Err(exceptionToErrorMapper(ex));
+            }
+
             cancellationToken.ThrowIfCancellationRequested();
             return Result<U, E>.Ok(mappedValue);
         }

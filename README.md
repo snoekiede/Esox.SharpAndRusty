@@ -547,7 +547,12 @@ Caveats:
 - An existing failure is passed through unchanged and the mapper is not called.
 - All exceptions thrown by the mapper are caught, including unexpected ones, so do not use `TryMap` for control flow.
 - For code you own, prefer a function that returns a `Result` and chain it with `Bind`; `TryMap` is a bridge for exception-based code.
-- There is no async variant yet.
+
+`TryMapAsync` accepts an async mapper on either `Result<T, E>` or `Task<Result<T, E>>`. It converts mapper exceptions except `OperationCanceledException`, which propagates. The token is checked before mapping (after awaiting an input task) and after a successful mapper; it is not passed to either delegate and cannot interrupt them. Input-task and error-mapper exceptions propagate unchanged.
+
+```csharp
+var loaded = await result.TryMapAsync(id => LoadAsync(id, cancellationToken), Error.FromException, cancellationToken);
+```
 
 ### Safe Value Extraction
 

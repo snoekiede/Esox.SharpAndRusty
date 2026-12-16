@@ -11,6 +11,7 @@ and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2
 
 ### Added
 
+- `TryMapAsync` maps async mapper exceptions into typed errors on `Result` and `Task<Result>` while propagating cancellation.
 - `Validation<T, E>.Match` now has an action-based overload for side-effect-only success and failure handling.
 - Analyzer v2 adds opt-in ESOX1004 for potentially throwing `Result` / `ExtendedResult` extraction (`dotnet_diagnostic.ESOX1004.severity = warning`) and IDE fixes to scaffold `Match` or explicitly discard ignored values.
 - Opt-in `System.Text.Json` converters for `Result`, `ExtendedResult`, `Option`, `Either`, `Validation`, and `Error`, including closed-generic converters for source-generated and Native AOT applications. The factory can accept custom error metadata type registrations; unsupported types are rejected.
