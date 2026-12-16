@@ -86,6 +86,31 @@ public class AnalyzerV2Tests
         var fixedDocument = await ApplyFix(document, diagnostic, "Scaffold Match handling");
         var text = (await fixedDocument.GetTextAsync()).ToString();
         Assert.Contains("NotImplementedException", text);
+        if (type.StartsWith("Validation", StringComparison.Ordinal))
+        {
+            Assert.Contains(".Match(", text);
+            Assert.DoesNotContain(".Match<int>", text);
+        }
+        Assert.Empty((await fixedDocument.Project.GetCompilationAsync())!.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error));
+        Assert.Empty(await Analyze(fixedDocument));
+    }
+
+    [Fact]
+    public async Task MatchFix_UsesGenericFallbackForOlderValidation()
+    {
+        var source = Prefix + """
+            namespace Esox.SharpAndRusty.Types {
+              public class Validation<T,E> {
+                public TResult Match<TResult>(Func<T,TResult> success, Func<System.Collections.Immutable.ImmutableList<E>,TResult> failure) => throw new Exception();
+              }
+            }
+            class C { Validation<int,string> Get() => new(); void Run() { Get(); } }
+            """;
+        var document = CreateDocument(source);
+        var diagnostic = Assert.Single(await Analyze(document));
+        var fixedDocument = await ApplyFix(document, diagnostic, "Scaffold Match handling");
+        var text = (await fixedDocument.GetTextAsync()).ToString();
+        Assert.Contains(".Match<int>", text);
         Assert.Empty((await fixedDocument.Project.GetCompilationAsync())!.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error));
         Assert.Empty(await Analyze(fixedDocument));
     }

@@ -325,6 +325,7 @@ Esox.SharpAndRusty.Types.Validation<T, E>.IsFailure.get -> bool
 Esox.SharpAndRusty.Types.Validation<T, E>.IsSuccess.get -> bool
 Esox.SharpAndRusty.Types.Validation<T, E>.Map<TResult>(System.Func<T, TResult>! mapper) -> Esox.SharpAndRusty.Types.Validation<TResult, E>!
 Esox.SharpAndRusty.Types.Validation<T, E>.MapErrors<E2>(System.Func<E, E2>! errorMapper) -> Esox.SharpAndRusty.Types.Validation<T, E2>!
+Esox.SharpAndRusty.Types.Validation<T, E>.Match(System.Action<T>! onSuccess, System.Action<System.Collections.Immutable.ImmutableList<E>!>! onFailure) -> void
 Esox.SharpAndRusty.Types.Validation<T, E>.Match<TResult>(System.Func<T, TResult>! onSuccess, System.Func<System.Collections.Immutable.ImmutableList<E>!, TResult>! onFailure) -> TResult
 Esox.SharpAndRusty.Types.Validation<T, E>.Success
 Esox.SharpAndRusty.Types.Validation<T, E>.Success.Success(T Value) -> void

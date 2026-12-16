@@ -68,11 +68,25 @@ public sealed class UnhandledResultCodeFixProvider : CodeFixProvider
             arguments = arguments.WithArguments(arguments.Arguments.Insert(0, SyntaxFactory.Argument(receiver)));
             return SyntaxFactory.InvocationExpression(target, arguments);
         }
-        SimpleNameSyntax matchName = type.Name == "Validation"
+        SimpleNameSyntax matchName = type.Name == "Validation" && !HasValidationActionMatch(type, model.Compilation)
             ? SyntaxFactory.GenericName("Match").WithTypeArgumentList(SyntaxFactory.TypeArgumentList(
                 SyntaxFactory.SingletonSeparatedList<TypeSyntax>(SyntaxFactory.PredefinedType(SyntaxFactory.Token(SyntaxKind.IntKeyword)))))
             : SyntaxFactory.IdentifierName("Match");
         return SyntaxFactory.InvocationExpression(SyntaxFactory.MemberAccessExpression(SyntaxKind.SimpleMemberAccessExpression, receiver, matchName), arguments);
+    }
+
+    private static bool HasValidationActionMatch(INamedTypeSymbol type, Compilation compilation)
+    {
+        var action = compilation.GetTypeByMetadataName("System.Action`1");
+        var list = compilation.GetTypeByMetadataName("System.Collections.Immutable.ImmutableList`1");
+        if (action is null || list is null || type.TypeArguments.Length != 2) return false;
+        var success = action.Construct(type.TypeArguments[0]);
+        var failure = action.Construct(list.Construct(type.TypeArguments[1]));
+        return type.GetMembers("Match").OfType<IMethodSymbol>().Any(method =>
+            method.DeclaredAccessibility == Accessibility.Public && !method.IsStatic && !method.IsGenericMethod &&
+            method.ReturnsVoid && method.Parameters.Length == 2 &&
+            SymbolEqualityComparer.Default.Equals(method.Parameters[0].Type, success) &&
+            SymbolEqualityComparer.Default.Equals(method.Parameters[1].Type, failure));
     }
 
     private static string UniqueName(SemanticModel model, int position, string name)

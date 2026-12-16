@@ -263,6 +263,8 @@ Result<Signup, string> asResult = signup.ToResult(errors => string.Join("; ", er
 record Signup(string Email, int Age);
 ```
 
+Use `signup.Match(onSuccess, onFailure)` for side effects; the failure action receives the complete immutable error list. The value-returning `Match` overload remains available for transformations.
+
 For collections, `TraverseValidation` validates every element and collects all errors, while `Traverse` (for `Result`) stops at the first one:
 
 ```csharp
