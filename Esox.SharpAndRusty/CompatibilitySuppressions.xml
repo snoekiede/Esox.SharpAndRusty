@@ -109,6 +109,48 @@
   </Suppression>
   <Suppression>
     <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:Esox.SharpAndRusty.Extensions.AsyncCollectionExtensions.&lt;G&gt;$862A92F5B283C5FD43FE7EA6696E9E89`2.SequenceAsync(System.Threading.CancellationToken)</Target>
+    <Left>lib/net10.0/Esox.SharpAndRusty.dll</Left>
+    <Right>lib/net10.0/Esox.SharpAndRusty.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:Esox.SharpAndRusty.Extensions.AsyncCollectionExtensions.&lt;G&gt;$E09FCB5EB13C1AE2FC524F6744DE5322`1.TraverseAsync``2(System.Func{`0,System.Threading.Tasks.Task{Esox.SharpAndRusty.Types.Result{``0,``1}}},System.Threading.CancellationToken)</Target>
+    <Left>lib/net10.0/Esox.SharpAndRusty.dll</Left>
+    <Right>lib/net10.0/Esox.SharpAndRusty.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:Esox.SharpAndRusty.Extensions.AsyncCollectionExtensions.&lt;G&gt;$E09FCB5EB13C1AE2FC524F6744DE5322`1.TraverseParallelAsync``2(System.Func{`0,System.Threading.Tasks.Task{Esox.SharpAndRusty.Types.Result{``0,``1}}},System.Int32,System.Threading.CancellationToken)</Target>
+    <Left>lib/net10.0/Esox.SharpAndRusty.dll</Left>
+    <Right>lib/net10.0/Esox.SharpAndRusty.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:Esox.SharpAndRusty.Extensions.AsyncCollectionExtensions.SequenceAsync``2(System.Collections.Generic.IEnumerable{System.Threading.Tasks.Task{Esox.SharpAndRusty.Types.Result{``0,``1}}},System.Threading.CancellationToken)</Target>
+    <Left>lib/net10.0/Esox.SharpAndRusty.dll</Left>
+    <Right>lib/net10.0/Esox.SharpAndRusty.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:Esox.SharpAndRusty.Extensions.AsyncCollectionExtensions.TraverseAsync``3(System.Collections.Generic.IEnumerable{``0},System.Func{``0,System.Threading.Tasks.Task{Esox.SharpAndRusty.Types.Result{``1,``2}}},System.Threading.CancellationToken)</Target>
+    <Left>lib/net10.0/Esox.SharpAndRusty.dll</Left>
+    <Right>lib/net10.0/Esox.SharpAndRusty.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:Esox.SharpAndRusty.Extensions.AsyncCollectionExtensions.TraverseParallelAsync``3(System.Collections.Generic.IEnumerable{``0},System.Func{``0,System.Threading.Tasks.Task{Esox.SharpAndRusty.Types.Result{``1,``2}}},System.Int32,System.Threading.CancellationToken)</Target>
+    <Left>lib/net10.0/Esox.SharpAndRusty.dll</Left>
+    <Right>lib/net10.0/Esox.SharpAndRusty.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
     <Target>M:Esox.SharpAndRusty.Types.Either`2.#ctor</Target>
     <Left>lib/net10.0/Esox.SharpAndRusty.dll</Left>
     <Right>lib/net10.0/Esox.SharpAndRusty.dll</Right>
@@ -137,6 +179,48 @@
   </Suppression>
   <Suppression>
     <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:Esox.SharpAndRusty.Extensions.AsyncCollectionExtensions.&lt;G&gt;$862A92F5B283C5FD43FE7EA6696E9E89`2.SequenceAsync(System.Threading.CancellationToken)</Target>
+    <Left>lib/net8.0/Esox.SharpAndRusty.dll</Left>
+    <Right>lib/net8.0/Esox.SharpAndRusty.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:Esox.SharpAndRusty.Extensions.AsyncCollectionExtensions.&lt;G&gt;$E09FCB5EB13C1AE2FC524F6744DE5322`1.TraverseAsync``2(System.Func{`0,System.Threading.Tasks.Task{Esox.SharpAndRusty.Types.Result{``0,``1}}},System.Threading.CancellationToken)</Target>
+    <Left>lib/net8.0/Esox.SharpAndRusty.dll</Left>
+    <Right>lib/net8.0/Esox.SharpAndRusty.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:Esox.SharpAndRusty.Extensions.AsyncCollectionExtensions.&lt;G&gt;$E09FCB5EB13C1AE2FC524F6744DE5322`1.TraverseParallelAsync``2(System.Func{`0,System.Threading.Tasks.Task{Esox.SharpAndRusty.Types.Result{``0,``1}}},System.Int32,System.Threading.CancellationToken)</Target>
+    <Left>lib/net8.0/Esox.SharpAndRusty.dll</Left>
+    <Right>lib/net8.0/Esox.SharpAndRusty.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:Esox.SharpAndRusty.Extensions.AsyncCollectionExtensions.SequenceAsync``2(System.Collections.Generic.IEnumerable{System.Threading.Tasks.Task{Esox.SharpAndRusty.Types.Result{``0,``1}}},System.Threading.CancellationToken)</Target>
+    <Left>lib/net8.0/Esox.SharpAndRusty.dll</Left>
+    <Right>lib/net8.0/Esox.SharpAndRusty.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:Esox.SharpAndRusty.Extensions.AsyncCollectionExtensions.TraverseAsync``3(System.Collections.Generic.IEnumerable{``0},System.Func{``0,System.Threading.Tasks.Task{Esox.SharpAndRusty.Types.Result{``1,``2}}},System.Threading.CancellationToken)</Target>
+    <Left>lib/net8.0/Esox.SharpAndRusty.dll</Left>
+    <Right>lib/net8.0/Esox.SharpAndRusty.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:Esox.SharpAndRusty.Extensions.AsyncCollectionExtensions.TraverseParallelAsync``3(System.Collections.Generic.IEnumerable{``0},System.Func{``0,System.Threading.Tasks.Task{Esox.SharpAndRusty.Types.Result{``1,``2}}},System.Int32,System.Threading.CancellationToken)</Target>
+    <Left>lib/net8.0/Esox.SharpAndRusty.dll</Left>
+    <Right>lib/net8.0/Esox.SharpAndRusty.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
     <Target>M:Esox.SharpAndRusty.Types.Either`2.#ctor</Target>
     <Left>lib/net8.0/Esox.SharpAndRusty.dll</Left>
     <Right>lib/net8.0/Esox.SharpAndRusty.dll</Right>
@@ -161,6 +245,48 @@
     <Target>M:Esox.SharpAndRusty.Types.Validation`2.#ctor</Target>
     <Left>lib/net8.0/Esox.SharpAndRusty.dll</Left>
     <Right>lib/net8.0/Esox.SharpAndRusty.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:Esox.SharpAndRusty.Extensions.AsyncCollectionExtensions.&lt;G&gt;$862A92F5B283C5FD43FE7EA6696E9E89`2.SequenceAsync(System.Threading.CancellationToken)</Target>
+    <Left>lib/net9.0/Esox.SharpAndRusty.dll</Left>
+    <Right>lib/net9.0/Esox.SharpAndRusty.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:Esox.SharpAndRusty.Extensions.AsyncCollectionExtensions.&lt;G&gt;$E09FCB5EB13C1AE2FC524F6744DE5322`1.TraverseAsync``2(System.Func{`0,System.Threading.Tasks.Task{Esox.SharpAndRusty.Types.Result{``0,``1}}},System.Threading.CancellationToken)</Target>
+    <Left>lib/net9.0/Esox.SharpAndRusty.dll</Left>
+    <Right>lib/net9.0/Esox.SharpAndRusty.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:Esox.SharpAndRusty.Extensions.AsyncCollectionExtensions.&lt;G&gt;$E09FCB5EB13C1AE2FC524F6744DE5322`1.TraverseParallelAsync``2(System.Func{`0,System.Threading.Tasks.Task{Esox.SharpAndRusty.Types.Result{``0,``1}}},System.Int32,System.Threading.CancellationToken)</Target>
+    <Left>lib/net9.0/Esox.SharpAndRusty.dll</Left>
+    <Right>lib/net9.0/Esox.SharpAndRusty.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:Esox.SharpAndRusty.Extensions.AsyncCollectionExtensions.SequenceAsync``2(System.Collections.Generic.IEnumerable{System.Threading.Tasks.Task{Esox.SharpAndRusty.Types.Result{``0,``1}}},System.Threading.CancellationToken)</Target>
+    <Left>lib/net9.0/Esox.SharpAndRusty.dll</Left>
+    <Right>lib/net9.0/Esox.SharpAndRusty.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:Esox.SharpAndRusty.Extensions.AsyncCollectionExtensions.TraverseAsync``3(System.Collections.Generic.IEnumerable{``0},System.Func{``0,System.Threading.Tasks.Task{Esox.SharpAndRusty.Types.Result{``1,``2}}},System.Threading.CancellationToken)</Target>
+    <Left>lib/net9.0/Esox.SharpAndRusty.dll</Left>
+    <Right>lib/net9.0/Esox.SharpAndRusty.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:Esox.SharpAndRusty.Extensions.AsyncCollectionExtensions.TraverseParallelAsync``3(System.Collections.Generic.IEnumerable{``0},System.Func{``0,System.Threading.Tasks.Task{Esox.SharpAndRusty.Types.Result{``1,``2}}},System.Int32,System.Threading.CancellationToken)</Target>
+    <Left>lib/net9.0/Esox.SharpAndRusty.dll</Left>
+    <Right>lib/net9.0/Esox.SharpAndRusty.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
   </Suppression>
   <Suppression>

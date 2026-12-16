@@ -305,13 +305,13 @@ public class AsyncCollectionExtensionsTests
     }
 
     [Fact]
-    public async Task TraverseAsync_Result_WithNullError_ReturnsDescriptiveError()
+    public async Task TraverseAsync_Result_WithNullError_PreservesNull()
     {
         var result = await new[] { 1, 2 }.TraverseAsync<int, int, string?>(
             _ => Task.FromResult(Result<int, string?>.Err(null)));
 
         Assert.True(result.TryGetError(out var error));
-        Assert.Equal("null", error.Message);
+        Assert.Null(error);
     }
 
     [Fact]
@@ -379,6 +379,57 @@ public class AsyncCollectionExtensionsTests
         Assert.True(result.IsFailure);
     }
 
+
+    [Fact]
+    public async Task ResultOperations_PreserveOriginalErrorAndFirstInputOrder()
+    {
+        var first = new object();
+        var second = new object();
+        var tasks = new[]
+        {
+            Task.FromResult(Result<int, object>.Ok(1)),
+            Task.FromResult(Result<int, object>.Err(first)),
+            Task.FromResult(Result<int, object>.Err(second))
+        };
+
+        Result<IEnumerable<int>, object> sequence = await tasks.SequenceAsync();
+        Result<IEnumerable<int>, object> traverse = await new[] { 0, 1, 2 }.TraverseAsync<int, int, object>(i => tasks[i]);
+        Result<IEnumerable<int>, object> parallel = await new[] { 0, 1, 2 }.TraverseParallelAsync<int, int, object>(i => tasks[i]);
+
+        Assert.True(sequence.TryGetError(out var sequenceError));
+        Assert.Same(first, sequenceError);
+        Assert.True(traverse.TryGetError(out var traverseError));
+        Assert.Same(first, traverseError);
+        Assert.True(parallel.TryGetError(out var parallelError));
+        Assert.Same(first, parallelError);
+    }
+
+    [Fact]
+    public async Task ResultOperations_PreserveNullErrors()
+    {
+        var tasks = new[] { Task.FromResult(Result<int, string?>.Err(null)) };
+
+        var sequence = await tasks.SequenceAsync();
+        var parallel = await new[] { 1 }.TraverseParallelAsync<int, int, string?>(_ => tasks[0]);
+
+        Assert.True(sequence.TryGetError(out var sequenceError));
+        Assert.Null(sequenceError);
+        Assert.True(parallel.TryGetError(out var parallelError));
+        Assert.Null(parallelError);
+    }
+
+    [Fact]
+    public async Task ResultOperations_WithCancellation_PropagateCancellation()
+    {
+        using var cts = new CancellationTokenSource();
+        await cts.CancelAsync();
+        var tasks = new[] { Task.FromResult(Result<int, string>.Ok(1)) };
+        var numbers = new[] { 1 };
+
+        await Assert.ThrowsAsync<OperationCanceledException>(() => tasks.SequenceAsync(cts.Token));
+        await Assert.ThrowsAsync<OperationCanceledException>(() => numbers.TraverseAsync<int, int, string>(_ => tasks[0], cts.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => numbers.TraverseParallelAsync<int, int, string>(_ => tasks[0], cancellationToken: cts.Token));
+    }
 
     [Fact]
     public async Task CollectOkAsync_MixedResults_ReturnsOnlyOkValues()

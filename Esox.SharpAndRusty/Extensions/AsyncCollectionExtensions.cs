@@ -198,7 +198,7 @@ public static class AsyncCollectionExtensions
         /// <remarks>
         ///     This operation short-circuits on the first <c>Err</c> returned by the selector.
         ///     Elements are processed sequentially to maintain order and enable short-circuiting.
-        ///     A null error, or an error whose <c>ToString()</c> returns null, is represented by the message <c>"null"</c>.
+        ///     Cancellation is observed before processing each element and propagates as an exception.
         /// </remarks>
         /// <example>
         ///     <code>
@@ -208,7 +208,7 @@ public static class AsyncCollectionExtensions
         /// // Ok([1, 2, 3]) or Err("Parse error: ...")
         /// </code>
         /// </example>
-        public async Task<Result<IEnumerable<U>, Error>> TraverseAsync<U, E>(
+        public async Task<Result<IEnumerable<U>, E>> TraverseAsync<U, E>(
             Func<T, Task<Result<U, E>>> asyncSelector,
             CancellationToken cancellationToken = default)
         {
@@ -216,19 +216,16 @@ public static class AsyncCollectionExtensions
 
             foreach (var item in source)
             {
-                if (cancellationToken.IsCancellationRequested)
-                {
-                    return Result<IEnumerable<U>, Error>.Err(Error.New("Operation cancelled.",ErrorKind.Interrupted));
-                }
+                cancellationToken.ThrowIfCancellationRequested();
 
                 var result = await asyncSelector(item).ConfigureAwait(false);
                 if (result.TryGetValue(out var value))
                     values.Add(value);
                 else if (result.TryGetError(out var error))
-                    return Result<IEnumerable<U>, Error>.Err(Error.New(error?.ToString() ?? "null", ErrorKind.Other));
+                    return Result<IEnumerable<U>, E>.Err(error);
             }
 
-            return Result<IEnumerable<U>, Error>.Ok(values);
+            return Result<IEnumerable<U>, E>.Ok(values);
         }
 
         /// <summary>
@@ -250,8 +247,9 @@ public static class AsyncCollectionExtensions
         /// </returns>
         /// <remarks>
         ///     This operation processes elements in parallel for better performance with I/O-bound operations.
-        ///     The order of results matches the order of the input collection.
+        ///     The order of results matches the order of the input collection, and the first error is chosen in input order.
         ///     Unlike the sequential version, this cannot short-circuit early, so all tasks will be started.
+        ///     Cancellation propagates as an exception.
         /// </remarks>
         /// <example>
         ///     <code>
@@ -261,7 +259,7 @@ public static class AsyncCollectionExtensions
         ///     maxDegreeOfParallelism: 10);
         /// </code>
         /// </example>
-        public async Task<Result<IEnumerable<U>, Error>> TraverseParallelAsync<U, E>(
+        public async Task<Result<IEnumerable<U>, E>> TraverseParallelAsync<U, E>(
             Func<T, Task<Result<U, E>>> asyncSelector,
             int maxDegreeOfParallelism = -1,
             CancellationToken cancellationToken = default)
@@ -289,10 +287,11 @@ public static class AsyncCollectionExtensions
             {
                 if (result.TryGetValue(out var value))
                     values.Add(value);
-                else if (result.TryGetError(out var error)) return Result<IEnumerable<U>, Error>.Err(Error.New(error is null ? "Unknown error" : error.ToString()!, ErrorKind.Other));
+                else if (result.TryGetError(out var error))
+                    return Result<IEnumerable<U>, E>.Err(error);
             }
 
-            return Result<IEnumerable<U>, Error>.Ok(values);
+            return Result<IEnumerable<U>, E>.Ok(values);
         }
     }
 
@@ -352,6 +351,7 @@ public static class AsyncCollectionExtensions
         /// <remarks>
         ///     This operation short-circuits on the first <c>Err</c> encountered.
         ///     Tasks are awaited in order, and the operation stops at the first <c>Err</c>.
+        ///     Cancellation is observed before awaiting each task and propagates as an exception.
         /// </remarks>
         /// <example>
         ///     <code>
@@ -363,25 +363,23 @@ public static class AsyncCollectionExtensions
         /// // Ok([1, 2]) or Err("error message")
         /// </code>
         /// </example>
-        public async Task<Result<IEnumerable<T>, Error>> SequenceAsync(
+        public async Task<Result<IEnumerable<T>, E>> SequenceAsync(
             CancellationToken cancellationToken = default)
         {
             var results = new List<T>();
 
             foreach (var task in resultTasks)
             {
-                if (cancellationToken.IsCancellationRequested)
-                {
-                    return Result<IEnumerable<T>, Error>.Err(Error.New("Operation cancelled.", ErrorKind.Interrupted));
-                }
+                cancellationToken.ThrowIfCancellationRequested();
 
                 var result = await task.ConfigureAwait(false);
                 if (result.TryGetValue(out var value))
                     results.Add(value);
-                else if (result.TryGetError(out var error)) return Result<IEnumerable<T>, Error>.Err(Error.New(error is null? "Unknown error": error.ToString()!, ErrorKind.Other));
+                else if (result.TryGetError(out var error))
+                    return Result<IEnumerable<T>, E>.Err(error);
             }
 
-            return Result<IEnumerable<T>, Error>.Ok(results);
+            return Result<IEnumerable<T>, E>.Ok(results);
         }
 
         /// <summary>
