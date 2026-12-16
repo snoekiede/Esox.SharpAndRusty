@@ -14,15 +14,26 @@ public sealed class EsoxJsonConverterFactory : JsonConverterFactory
 {
     private readonly ErrorJsonConverter _errorConverter;
 
-    /// <summary>Creates a factory with built-in error metadata types.</summary>
-    public EsoxJsonConverterFactory() => _errorConverter = new ErrorJsonConverter();
+    /// <summary>Creates a factory with built-in error metadata types, omitting stack traces.</summary>
+    public EsoxJsonConverterFactory() : this(false) { }
 
-    /// <summary>Creates a factory with additional named error metadata types.</summary>
+    /// <summary>Creates a factory with built-in error metadata types.</summary>
+    /// <param name="includeStackTrace">Whether to include stack traces, which may contain sensitive details.</param>
+    public EsoxJsonConverterFactory(bool includeStackTrace) => _errorConverter = new ErrorJsonConverter(includeStackTrace);
+
+    /// <summary>Creates a factory with additional named error metadata types, omitting stack traces.</summary>
     /// <param name="errorMetadataTypes">Additional stable names and JSON contracts for error metadata.</param>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="errorMetadataTypes" /> or a contract is null.</exception>
     /// <exception cref="ArgumentException">Thrown when a name is empty or a name or type is already registered.</exception>
-    public EsoxJsonConverterFactory(IReadOnlyDictionary<string, JsonTypeInfo> errorMetadataTypes) =>
-        _errorConverter = new ErrorJsonConverter(errorMetadataTypes);
+    public EsoxJsonConverterFactory(IReadOnlyDictionary<string, JsonTypeInfo> errorMetadataTypes) : this(errorMetadataTypes, false) { }
+
+    /// <summary>Creates a factory with additional named error metadata types and configures stack trace serialization.</summary>
+    /// <param name="errorMetadataTypes">Additional stable names and JSON contracts for error metadata.</param>
+    /// <param name="includeStackTrace">Whether to include stack traces, which may contain sensitive details.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="errorMetadataTypes" /> or a contract is null.</exception>
+    /// <exception cref="ArgumentException">Thrown when a name is empty or a name or type is already registered.</exception>
+    public EsoxJsonConverterFactory(IReadOnlyDictionary<string, JsonTypeInfo> errorMetadataTypes, bool includeStackTrace) =>
+        _errorConverter = new ErrorJsonConverter(errorMetadataTypes, includeStackTrace);
 
     /// <inheritdoc />
     public override bool CanConvert(Type typeToConvert) =>

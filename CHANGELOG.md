@@ -18,6 +18,7 @@ and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2
 
 ### Changed
 
+- Error JSON omits stack traces by default, including in source chains; opt in with `includeStackTrace: true` on the factory or converter. Existing traces in JSON remain readable. Undefined error kinds are rejected during serialization and deserialization.
 - The JSON converter factory handles concrete ExtendedResult, Option, Either, and Validation cases using the same tagged format as their union types; deserialization into a concrete case rejects a different case.
 - Async collection operations validate null source collections and traversal selectors, including selectors supplied with empty collections, and throw `ArgumentNullException`.
 - Duplicate Option and Result extension aliases are obsolete and hidden from IntelliSense but remain callable. Use `UnwrapOr` / `UnwrapOrElse`, `Inspect` / `InspectErr` / `Tap`, and `ValueOption` instead; obsolete calls produce compiler warnings.

@@ -6,20 +6,31 @@ using Esox.SharpAndRusty.Types;
 
 namespace Esox.SharpAndRusty.Json;
 
-/// <summary>Serializes error messages, kinds, source chains, stack traces and typed metadata.</summary>
+/// <summary>Serializes error messages, kinds, source chains, optional stack traces and typed metadata.</summary>
 public sealed class ErrorJsonConverter : JsonConverter<Error>
 {
     private readonly Dictionary<string, JsonTypeInfo> _byName;
     private readonly Dictionary<Type, string> _byType;
+    private readonly bool _includeStackTrace;
+
+    /// <summary>Creates a converter with built-in metadata types, omitting stack traces.</summary>
+    public ErrorJsonConverter() : this(false) { }
 
     /// <summary>Creates a converter with built-in metadata types.</summary>
-    public ErrorJsonConverter() : this(new Dictionary<string, JsonTypeInfo>()) { }
+    /// <param name="includeStackTrace">Whether to include stack traces, which may contain sensitive details.</param>
+    public ErrorJsonConverter(bool includeStackTrace) : this(new Dictionary<string, JsonTypeInfo>(), includeStackTrace) { }
 
-    /// <summary>Adds explicitly registered metadata types using stable, application-defined names.</summary>
+    /// <summary>Adds explicitly registered metadata types and omits stack traces.</summary>
     /// <param name="metadataTypes">Additional type names and source-generated JSON contracts.</param>
-    public ErrorJsonConverter(IReadOnlyDictionary<string, JsonTypeInfo> metadataTypes)
+    public ErrorJsonConverter(IReadOnlyDictionary<string, JsonTypeInfo> metadataTypes) : this(metadataTypes, false) { }
+
+    /// <summary>Adds explicitly registered metadata types and configures stack trace serialization.</summary>
+    /// <param name="metadataTypes">Additional type names and source-generated JSON contracts.</param>
+    /// <param name="includeStackTrace">Whether to include stack traces, which may contain sensitive details.</param>
+    public ErrorJsonConverter(IReadOnlyDictionary<string, JsonTypeInfo> metadataTypes, bool includeStackTrace)
     {
         ArgumentNullException.ThrowIfNull(metadataTypes);
+        _includeStackTrace = includeStackTrace;
         _byName = new Dictionary<string, JsonTypeInfo>(StringComparer.Ordinal);
         _byType = new Dictionary<Type, string>();
         var context = ErrorMetadataJsonContext.Default;
@@ -62,7 +73,8 @@ public sealed class ErrorJsonConverter : JsonConverter<Error>
                 case "message" when property.Value.ValueKind == JsonValueKind.String:
                     message = property.Value.GetString();
                     break;
-                case "kind" when property.Value.ValueKind == JsonValueKind.Number && property.Value.TryGetInt32(out var number):
+                case "kind" when property.Value.ValueKind == JsonValueKind.Number && property.Value.TryGetInt32(out var number)
+                                 && Enum.IsDefined(typeof(ErrorKind), number):
                     kind = (ErrorKind)number;
                     break;
                 case "source" when property.Value.ValueKind == JsonValueKind.Null:
@@ -108,13 +120,14 @@ public sealed class ErrorJsonConverter : JsonConverter<Error>
 
     private void WriteError(Utf8JsonWriter writer, Error error)
     {
+        if (!Enum.IsDefined(typeof(ErrorKind), error.Kind)) throw new JsonException($"Invalid error kind '{error.Kind}'.");
         writer.WriteStartObject();
         writer.WriteString("message", error.Message);
         writer.WriteNumber("kind", (int)error.Kind);
         writer.WritePropertyName("source");
         if (error.Source is null) writer.WriteNullValue();
         else WriteError(writer, error.Source);
-        writer.WriteString("stackTrace", error.StackTrace);
+        if (_includeStackTrace) writer.WriteString("stackTrace", error.StackTrace);
         writer.WriteStartObject("metadata");
         if (error.Metadata is not null)
         {

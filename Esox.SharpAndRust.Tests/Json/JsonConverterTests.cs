@@ -181,7 +181,7 @@ public class JsonConverterTests
     [Fact]
     public void Error_RoundTripsChainStackTraceAndTypedMetadata()
     {
-        var options = FactoryOptions();
+        var options = new JsonSerializerOptions { Converters = { new EsoxJsonConverterFactory(includeStackTrace: true) } };
         var cause = Error.New("cause", ErrorKind.NotFound).WithMetadata("number", 42).WithMetadata("when", new DateTime(2020, 1, 2, 0, 0, 0, DateTimeKind.Utc));
         var original = cause.WithContext("outer").WithMetadata("flag", true).CaptureStackTrace();
         var restored = JsonSerializer.Deserialize<Error>(JsonSerializer.Serialize(original, options), options)!;
@@ -193,6 +193,76 @@ public class JsonConverterTests
         Assert.Equal(42, number);
         Assert.True(restored.Source.TryGetMetadata("when", out DateTime when));
         Assert.Equal(new DateTime(2020, 1, 2, 0, 0, 0, DateTimeKind.Utc), when);
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void Error_StackTraceIsOmittedByDefaultAndCanBeEnabled(bool useFactory, bool includeStackTrace)
+    {
+        var registrations = new Dictionary<string, System.Text.Json.Serialization.Metadata.JsonTypeInfo> { ["metadata-v1"] = TestJsonContext.Default.MetadataValue };
+        JsonConverter converter = useFactory
+            ? new EsoxJsonConverterFactory(registrations, includeStackTrace)
+            : new ErrorJsonConverter(registrations, includeStackTrace);
+        var options = new JsonSerializerOptions { Converters = { converter } };
+        var original = Error.New("inner").CaptureStackTrace().WithMetadata("data", new MetadataValue(7)).WithContext("outer").CaptureStackTrace();
+        Assert.False(string.IsNullOrEmpty(original.StackTrace));
+        Assert.False(string.IsNullOrEmpty(original.Source!.StackTrace));
+        var json = JsonSerializer.Serialize(original, options);
+        var restored = JsonSerializer.Deserialize<Error>(json, options)!;
+        Assert.Equal(includeStackTrace, json.Contains("\"stackTrace\""));
+        Assert.Equal(includeStackTrace ? original.StackTrace : null, restored.StackTrace);
+        Assert.Equal(includeStackTrace ? original.Source.StackTrace : null, restored.Source!.StackTrace);
+        Assert.True(restored.Source.TryGetMetadata("data", out MetadataValue metadata));
+        Assert.Equal(new MetadataValue(7), metadata);
+    }
+
+    [Fact]
+    public void Error_DefaultConstructorsOmitStackTracesAndReadLegacyPayloads()
+    {
+        var original = Error.New("inner").CaptureStackTrace().WithContext("outer").CaptureStackTrace();
+        var registrations = new Dictionary<string, System.Text.Json.Serialization.Metadata.JsonTypeInfo>();
+        JsonConverter[] converters = [new ErrorJsonConverter(), new ErrorJsonConverter(registrations), new EsoxJsonConverterFactory(), new EsoxJsonConverterFactory(registrations)];
+        foreach (var converter in converters)
+        {
+            var options = new JsonSerializerOptions { Converters = { converter } };
+            var json = JsonSerializer.Serialize(original, options);
+            Assert.DoesNotContain("stackTrace", json);
+            var legacy = JsonSerializer.Deserialize<Error>("{\"message\":\"outer\",\"kind\":0,\"stackTrace\":\"outer trace\",\"source\":{\"message\":\"inner\",\"kind\":0,\"stackTrace\":\"inner trace\"}}", options)!;
+            Assert.Equal("outer trace", legacy.StackTrace);
+            Assert.Equal("inner trace", legacy.Source!.StackTrace);
+        }
+        var nestedJson = JsonSerializer.Serialize(Result<int, Error>.Err(original), FactoryOptions());
+        Assert.DoesNotContain("stackTrace", nestedJson);
+    }
+
+    [Fact]
+    public void Error_SourceGeneratedConverterCanIncludeStackTrace()
+    {
+        var options = new JsonSerializerOptions { Converters = { new ErrorJsonConverter(includeStackTrace: true) } };
+        var context = new TestJsonContext(options);
+        var error = Error.New("error").CaptureStackTrace();
+        var json = JsonSerializer.Serialize(error, context.Error);
+        Assert.Contains("\"stackTrace\"", json);
+        Assert.Equal(error.StackTrace, JsonSerializer.Deserialize(json, context.Error)!.StackTrace);
+    }
+
+    [Fact]
+    public void Error_RejectsUndefinedKindsInRootAndSource()
+    {
+        var options = FactoryOptions();
+        foreach (var kind in Enum.GetValues<ErrorKind>())
+        {
+            var error = Error.New("valid", kind);
+            Assert.Equal(kind, JsonSerializer.Deserialize<Error>(JsonSerializer.Serialize(error, options), options)!.Kind);
+        }
+        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<Error>("{\"message\":\"bad\",\"kind\":99999}", options));
+        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<Error>("{\"message\":\"bad\",\"kind\":-1}", options));
+        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<Error>("{\"message\":\"outer\",\"kind\":0,\"source\":{\"message\":\"inner\",\"kind\":99999}}", options));
+        Assert.Throws<JsonException>(() => JsonSerializer.Serialize(Error.New("bad", (ErrorKind)99999), options));
+        Assert.Throws<JsonException>(() => JsonSerializer.Serialize(Error.New("bad", (ErrorKind)99999).WithContext("outer"), options));
     }
 
     [Fact]
