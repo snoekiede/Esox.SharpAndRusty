@@ -24,6 +24,7 @@ public static class AsyncCollectionExtensions
         ///     This operation short-circuits on the first <c>None</c> encountered.
         ///     Tasks are awaited in order, and the operation stops at the first <c>None</c>.
         /// </remarks>
+        /// <exception cref="ArgumentNullException">Thrown when the task collection is null.</exception>
         /// <example>
         ///     <code>
         /// var tasks = userIds.Select(async id => await GetUserAsync(id));
@@ -34,6 +35,8 @@ public static class AsyncCollectionExtensions
         public async Task<Option<IEnumerable<T>>> SequenceAsync(
             CancellationToken cancellationToken = default)
         {
+            ArgumentNullException.ThrowIfNull(taskEnumerable);
+
             var results = new List<T>();
 
             foreach (var task in taskEnumerable)
@@ -61,9 +64,9 @@ public static class AsyncCollectionExtensions
         ///     a collection with only the values from <c>Some</c> options.
         /// </returns>
         /// <remarks>
-        ///     This method never fails - it always returns a collection (which may be empty).
         ///     All tasks are awaited, and the operation continues even after encountering <c>None</c> values.
         /// </remarks>
+        /// <exception cref="ArgumentNullException">Thrown when the task collection is null.</exception>
         /// <example>
         ///     <code>
         /// var tasks = userIds.Select(async id => await TryGetUserAsync(id));
@@ -74,6 +77,8 @@ public static class AsyncCollectionExtensions
         public async Task<IEnumerable<T>> CollectSomeAsync(
             CancellationToken cancellationToken = default)
         {
+            ArgumentNullException.ThrowIfNull(taskEnumerable);
+
             var results = new List<T>();
 
             foreach (var task in taskEnumerable)
@@ -91,17 +96,21 @@ public static class AsyncCollectionExtensions
     extension<T>(IEnumerable<T> source)
     {
         /// <summary>
-        ///    Asynchronously maps each element of a collection through an async function that returns an option, 
-        ///    then sequences the results with parallel execution.
+        ///     Sequentially maps each element through an async function that returns an option,
+        ///     stopping at the first <c>None</c>.
         /// </summary>
-        /// <param name="asyncSelector"></param>
-        /// <param name="cancellationToken"></param>
-        /// <typeparam name="U"></typeparam>
-        /// <returns></returns>
+        /// <typeparam name="U">The type of values in the resulting options.</typeparam>
+        /// <param name="asyncSelector">An async function that transforms each element into an option.</param>
+        /// <param name="cancellationToken">A token checked before processing each element.</param>
+        /// <returns><c>Some</c> with all mapped values, or <c>None</c> if any operation returns <c>None</c>.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when the source or selector is null.</exception>
         public async Task<Option<IEnumerable<U>>> TraverseAsync<U>(
             Func<T, Task<Option<U>>> asyncSelector,
             CancellationToken cancellationToken = default)
         {
+            ArgumentNullException.ThrowIfNull(source);
+            ArgumentNullException.ThrowIfNull(asyncSelector);
+
             var values = new List<U>();
             foreach (var item in source)
             {
@@ -136,6 +145,7 @@ public static class AsyncCollectionExtensions
         ///     The order of results matches the order of the input collection.
         ///     Unlike the sequential version, this cannot short-circuit early, so all tasks will be started.
         /// </remarks>
+        /// <exception cref="ArgumentNullException">Thrown when the source or selector is null.</exception>
         /// <example>
         ///     <code>
         /// var userIds = Enumerable.Range(1, 100);
@@ -149,6 +159,9 @@ public static class AsyncCollectionExtensions
             int maxDegreeOfParallelism = -1,
             CancellationToken cancellationToken = default)
         {
+            ArgumentNullException.ThrowIfNull(source);
+            ArgumentNullException.ThrowIfNull(asyncSelector);
+
             var sourceList = source as IList<T> ?? [.. source];
             var options = new ParallelOptions
             {
@@ -200,6 +213,7 @@ public static class AsyncCollectionExtensions
         ///     Elements are processed sequentially to maintain order and enable short-circuiting.
         ///     Cancellation is observed before processing each element and propagates as an exception.
         /// </remarks>
+        /// <exception cref="ArgumentNullException">Thrown when the source or selector is null.</exception>
         /// <example>
         ///     <code>
         /// var strings = new[] { "1", "2", "3" };
@@ -212,6 +226,9 @@ public static class AsyncCollectionExtensions
             Func<T, Task<Result<U, E>>> asyncSelector,
             CancellationToken cancellationToken = default)
         {
+            ArgumentNullException.ThrowIfNull(source);
+            ArgumentNullException.ThrowIfNull(asyncSelector);
+
             var values = new List<U>();
 
             foreach (var item in source)
@@ -251,6 +268,7 @@ public static class AsyncCollectionExtensions
         ///     Unlike the sequential version, this cannot short-circuit early, so all tasks will be started.
         ///     Cancellation propagates as an exception.
         /// </remarks>
+        /// <exception cref="ArgumentNullException">Thrown when the source or selector is null.</exception>
         /// <example>
         ///     <code>
         /// var urls = GetUrls();
@@ -264,6 +282,9 @@ public static class AsyncCollectionExtensions
             int maxDegreeOfParallelism = -1,
             CancellationToken cancellationToken = default)
         {
+            ArgumentNullException.ThrowIfNull(source);
+            ArgumentNullException.ThrowIfNull(asyncSelector);
+
             var sourceList = source as IList<T> ?? [.. source];
             var options = new ParallelOptions
             {
@@ -310,9 +331,9 @@ public static class AsyncCollectionExtensions
         ///     a collection with only the values from <c>Ok</c> results.
         /// </returns>
         /// <remarks>
-        ///     This method never fails - it always returns a collection (which may be empty).
         ///     All tasks are awaited, and the operation continues even after encountering <c>Err</c> values.
         /// </remarks>
+        /// <exception cref="ArgumentNullException">Thrown when the task collection is null.</exception>
         /// <example>
         ///     <code>
         /// var tasks = operations.Select(async op => await ExecuteAsync(op));
@@ -323,6 +344,8 @@ public static class AsyncCollectionExtensions
         public async Task<IEnumerable<T>> CollectOkAsync(
             CancellationToken cancellationToken = default)
         {
+            ArgumentNullException.ThrowIfNull(resultTasks);
+
             var successes = new List<T>();
 
             foreach (var task in resultTasks)
@@ -353,6 +376,7 @@ public static class AsyncCollectionExtensions
         ///     Tasks are awaited in order, and the operation stops at the first <c>Err</c>.
         ///     Cancellation is observed before awaiting each task and propagates as an exception.
         /// </remarks>
+        /// <exception cref="ArgumentNullException">Thrown when the task collection is null.</exception>
         /// <example>
         ///     <code>
         /// var tasks = new[] { 
@@ -366,6 +390,8 @@ public static class AsyncCollectionExtensions
         public async Task<Result<IEnumerable<T>, E>> SequenceAsync(
             CancellationToken cancellationToken = default)
         {
+            ArgumentNullException.ThrowIfNull(resultTasks);
+
             var results = new List<T>();
 
             foreach (var task in resultTasks)
@@ -394,9 +420,9 @@ public static class AsyncCollectionExtensions
         ///     a collection with only the errors from <c>Err</c> results.
         /// </returns>
         /// <remarks>
-        ///     This method never fails - it always returns a collection (which may be empty).
         ///     All tasks are awaited, and the operation continues even after encountering <c>Ok</c> values.
         /// </remarks>
+        /// <exception cref="ArgumentNullException">Thrown when the task collection is null.</exception>
         /// <example>
         ///     <code>
         /// var tasks = operations.Select(async op => await ExecuteAsync(op));
@@ -407,6 +433,8 @@ public static class AsyncCollectionExtensions
         public async Task<IEnumerable<E>> CollectErrAsync(
             CancellationToken cancellationToken = default)
         {
+            ArgumentNullException.ThrowIfNull(resultTasks);
+
             var errors = new List<E>();
 
             foreach (var task in resultTasks)
@@ -434,6 +462,7 @@ public static class AsyncCollectionExtensions
         /// <remarks>
         ///     All tasks are awaited, and both successes and failures are collected.
         /// </remarks>
+        /// <exception cref="ArgumentNullException">Thrown when the task collection is null.</exception>
         /// <example>
         ///     <code>
         /// var tasks = operations.Select(async op => await ExecuteAsync(op));
@@ -448,6 +477,8 @@ public static class AsyncCollectionExtensions
         public async Task<(List<T> successes, List<E> failures)> PartitionResultsAsync(
             CancellationToken cancellationToken = default)
         {
+            ArgumentNullException.ThrowIfNull(resultTasks);
+
             var successes = new List<T>();
             var failures = new List<E>();
 

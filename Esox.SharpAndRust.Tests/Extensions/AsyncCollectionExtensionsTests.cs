@@ -6,6 +6,60 @@ namespace Esox.SharpAndRusty.Tests.Extensions;
 public class AsyncCollectionExtensionsTests
 {
     [Fact]
+    public async Task CollectionOperations_NullReceivers_ThrowArgumentNullException()
+    {
+        IEnumerable<Task<Option<int>>> optionTasks = null!;
+        IEnumerable<Task<Result<int, string>>> resultTasks = null!;
+        IEnumerable<int> source = null!;
+
+        Assert.Equal("taskEnumerable", (await Assert.ThrowsAsync<ArgumentNullException>(() => optionTasks.SequenceAsync())).ParamName);
+        Assert.Equal("taskEnumerable", (await Assert.ThrowsAsync<ArgumentNullException>(() => optionTasks.CollectSomeAsync())).ParamName);
+        Assert.Equal("resultTasks", (await Assert.ThrowsAsync<ArgumentNullException>(() => resultTasks.SequenceAsync())).ParamName);
+        Assert.Equal("resultTasks", (await Assert.ThrowsAsync<ArgumentNullException>(() => resultTasks.CollectOkAsync())).ParamName);
+        Assert.Equal("resultTasks", (await Assert.ThrowsAsync<ArgumentNullException>(() => resultTasks.CollectErrAsync())).ParamName);
+        Assert.Equal("resultTasks", (await Assert.ThrowsAsync<ArgumentNullException>(() => resultTasks.PartitionResultsAsync())).ParamName);
+        Assert.Equal("source", (await Assert.ThrowsAsync<ArgumentNullException>(() => source.TraverseAsync<int, int>(_ => Task.FromResult<Option<int>>(new Option<int>.Some(1))))).ParamName);
+        Assert.Equal("source", (await Assert.ThrowsAsync<ArgumentNullException>(() => source.TraverseParallelAsync<int, int>(_ => Task.FromResult<Option<int>>(new Option<int>.Some(1))))).ParamName);
+        Assert.Equal("source", (await Assert.ThrowsAsync<ArgumentNullException>(() => source.TraverseAsync<int, int, string>(_ => Task.FromResult(Result<int, string>.Ok(1))))).ParamName);
+        Assert.Equal("source", (await Assert.ThrowsAsync<ArgumentNullException>(() => source.TraverseParallelAsync<int, int, string>(_ => Task.FromResult(Result<int, string>.Ok(1))))).ParamName);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TraverseOperations_NullSelector_ThrowsForEmptyAndNonEmptySources(bool empty)
+    {
+        var source = empty ? Array.Empty<int>() : new[] { 1 };
+        Func<int, Task<Option<int>>> optionSelector = null!;
+        Func<int, Task<Result<int, string>>> resultSelector = null!;
+
+        Assert.Equal("asyncSelector", (await Assert.ThrowsAsync<ArgumentNullException>(() => source.TraverseAsync(optionSelector))).ParamName);
+        Assert.Equal("asyncSelector", (await Assert.ThrowsAsync<ArgumentNullException>(() => source.TraverseParallelAsync(optionSelector))).ParamName);
+        Assert.Equal("asyncSelector", (await Assert.ThrowsAsync<ArgumentNullException>(() => source.TraverseAsync(resultSelector))).ParamName);
+        Assert.Equal("asyncSelector", (await Assert.ThrowsAsync<ArgumentNullException>(() => source.TraverseParallelAsync(resultSelector))).ParamName);
+    }
+
+    [Fact]
+    public async Task TraverseOperations_EmptySource_ReturnsEmptySuccessWithoutCallingSelector()
+    {
+        var source = Array.Empty<int>();
+        Task<Option<int>> OptionSelector(int _) => throw new InvalidOperationException("Selector must not run.");
+        Task<Result<int, string>> ResultSelector(int _) => throw new InvalidOperationException("Selector must not run.");
+
+        var option = Assert.IsType<Option<IEnumerable<int>>.Some>(await source.TraverseAsync(OptionSelector));
+        var parallelOption = Assert.IsType<Option<IEnumerable<int>>.Some>(await source.TraverseParallelAsync(OptionSelector));
+        var result = await source.TraverseAsync(ResultSelector);
+        var parallelResult = await source.TraverseParallelAsync(ResultSelector);
+
+        Assert.Empty(option.Value);
+        Assert.Empty(parallelOption.Value);
+        Assert.True(result.TryGetValue(out var values));
+        Assert.Empty(values);
+        Assert.True(parallelResult.TryGetValue(out var parallelValues));
+        Assert.Empty(parallelValues);
+    }
+
+    [Fact]
     public async Task SequenceAsync_Option_AllSome_ReturnsSomeWithAllValues()
     {
         // Arrange
