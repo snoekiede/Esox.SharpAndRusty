@@ -1,6 +1,5 @@
 ﻿using Esox.SharpAndRusty.EntityFrameworkCore.Types;
 using Esox.SharpAndRusty.Types;
-using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
 namespace Esox.SharpAndRusty.EntityFrameworkCore.Extensions;
@@ -49,15 +48,6 @@ public static class EntityFrameworkExecutionExtensions
         {
             var result = await operation(dbContext, cancellationToken).ConfigureAwait(false);
             return Result<T, DbError>.Ok(result);
-        }
-        catch (Exception ex) when (ex is DbUpdateConcurrencyException
-                                       or DbUpdateException
-                                       or SqlException
-                                       or InvalidOperationException
-                                       or OperationCanceledException
-                                       or TimeoutException)
-        {
-            return Result<T, DbError>.Err(DbError.FromException(ex));
         }
         catch (Exception ex)
         {

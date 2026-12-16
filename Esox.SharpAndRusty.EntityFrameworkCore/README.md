@@ -37,5 +37,7 @@ var saveResult = await dbContext.SaveChangesSafeAsync(cancellationToken);
 ## Notes
 
 - `Option<T>` methods are constrained to entity reference types (`where T : class`).
-- `ExecuteSafeAsync()` maps `DbUpdateException`, `DbUpdateConcurrencyException`, `SqlException`, timeout, cancellation,
-  and query failures into `DbError`.
+- `ExecuteSafeAsync()` maps `DbUpdateException`, `DbUpdateConcurrencyException`, `DbException`, timeout, cancellation,
+  and query failures into `DbError`. The package does not depend on a database provider.
+- `DbException.SqlState` class `23` maps to constraint violations, class `40` to concurrency conflicts, class `08` to connection failures, and `HYT00` / `HYT01` to timeouts. Serialization failures (`40001`), deadlocks (`40P01`), timeouts, and provider-reported `IsTransient` are marked transient. Other errors fall back to message-based constraint detection or update failure. The original exception, including an EF update wrapper, is retained.
+- Providers differ in SQLSTATE and transient support; SQL Server error numbers are not inferred from `DbException.ErrorCode`. `SqlErrorNumber` is retained for compatibility but is null for built-in classification. Inspect `DbError.Exception` for provider-specific details or apply your own mapping. Validate retry decisions for your provider and operation.

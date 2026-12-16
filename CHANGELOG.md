@@ -20,6 +20,7 @@ and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2
 
 ### Changed
 
+- **Breaking (2.0):** EF Core error classification no longer depends on SQL Server packages. It uses `DbException.SqlState` and `IsTransient`; provider-specific SQL Server number mappings are no longer inferred, and the original EF update exception is retained.
 - Error JSON omits stack traces by default, including in source chains; opt in with `includeStackTrace: true` on the factory or converter. Existing traces in JSON remain readable. Undefined error kinds are rejected during serialization and deserialization.
 - The JSON converter factory handles concrete ExtendedResult, Option, Either, and Validation cases using the same tagged format as their union types; deserialization into a concrete case rejects a different case.
 - Async collection operations validate null source collections and traversal selectors, including selectors supplied with empty collections, and throw `ArgumentNullException`.

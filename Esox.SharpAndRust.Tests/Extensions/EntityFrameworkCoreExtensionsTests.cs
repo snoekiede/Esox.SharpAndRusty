@@ -82,6 +82,24 @@ public class EntityFrameworkCoreExtensionsTests
     }
 
     [Fact]
+    public async Task ExecuteSafeAsync_WhenProviderReportsSqlState_ReturnsClassifiedError()
+    {
+        await using var context = CreateContext();
+        var exception = new SqlStateException();
+        var result = await context.ExecuteSafeAsync<int>((_, _) => throw exception);
+        Assert.True(result.IsFailure);
+        Assert.True(result.TryGetError(out var error));
+        Assert.Equal(DbErrorKind.ConcurrencyConflict, error.Kind);
+        Assert.True(error.IsTransient);
+        Assert.Same(exception, error.Exception);
+    }
+
+    private sealed class SqlStateException : System.Data.Common.DbException
+    {
+        public override string SqlState => "40001";
+    }
+
+    [Fact]
     public async Task ExecuteSafeAsync_WhenConcurrencyException_ReturnsConcurrencyConflict()
     {
         await using var context = CreateContext();
@@ -168,6 +186,9 @@ public class EntityFrameworkCoreExtensionsTests
         Assert.True(result.IsFailure);
         Assert.True(result.TryGetError(out var error));
         Assert.Equal(DbErrorKind.ConstraintViolation, error.Kind);
+        var update = Assert.IsType<DbUpdateException>(error.Exception);
+        Assert.IsType<SqliteException>(update.InnerException);
+        Assert.Null(error.SqlErrorNumber);
     }
 
     [Fact]
