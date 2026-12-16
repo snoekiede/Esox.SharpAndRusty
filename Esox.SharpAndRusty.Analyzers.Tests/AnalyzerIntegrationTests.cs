@@ -46,6 +46,12 @@ public class AnalyzerIntegrationTests
             var configuration = new DirectoryInfo(AppContext.BaseDirectory).Parent!.Name;
             const string version = "2.0.0-package-test";
             await RunDotnet($"pack \"{analyzerProject}\" --configuration {configuration} --no-build --no-restore -p:PackageVersion={version} --output \"{packageDirectory}\"");
+            using (var package = System.IO.Compression.ZipFile.OpenRead(Path.Combine(packageDirectory, $"Esox.SharpAndRusty.Analyzers.{version}.nupkg")))
+            {
+                Assert.Contains(package.Entries, entry => entry.FullName == "analyzers/dotnet/cs/Esox.SharpAndRusty.Analyzers.dll");
+                Assert.Contains(package.Entries, entry => entry.FullName == "analyzers/dotnet/cs/Esox.SharpAndRusty.CodeFixes.dll");
+                Assert.DoesNotContain(package.Entries, entry => entry.FullName.Contains("Microsoft.CodeAnalysis"));
+            }
 
             var configPath = Path.Combine(root, "NuGet.Config");
             File.WriteAllText(configPath, $"<configuration><packageSources><clear /><add key=\"local\" value=\"{System.Security.SecurityElement.Escape(packageDirectory)}\" /></packageSources></configuration>");
@@ -64,20 +70,25 @@ public class AnalyzerIntegrationTests
                   </ItemGroup>
                 </Project>
                 """);
+            File.WriteAllText(Path.Combine(consumerDirectory, ".editorconfig"), "root = true\n[*.cs]\ndotnet_diagnostic.ESOX1004.severity = warning\n");
             File.WriteAllText(Path.Combine(consumerDirectory, "Consumer.cs"), """
                 using Esox.SharpAndRusty.Types;
+                using Esox.SharpAndRusty.Extensions;
                 class Consumer
                 {
                     static Result<int, string> GetValue() => Result<int, string>.Ok(1);
                     static Option<string> GetName() => new Option<string>.Some("name");
-                    static void Run() { GetValue(); GetName(); }
+                    static void Run() { GetValue(); GetName(); var invalid = default(Result<int, string>); GetValue().Unwrap(); }
                 }
                 """);
 
             var output = await RunDotnet($"build \"{consumerProject}\" -nologo -maxcpucount:1 -nodeReuse:false");
             Assert.Contains("ESOX1001", output);
             Assert.Contains("ESOX1002", output);
+            Assert.Contains("ESOX1003", output);
+            Assert.Contains("ESOX1004", output);
             Assert.DoesNotContain("AD0001", output);
+            Assert.DoesNotContain("CS8032", output);
         }
         finally
         {

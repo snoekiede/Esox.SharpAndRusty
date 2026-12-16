@@ -32,6 +32,7 @@
 
     <ItemGroup>
         <ProjectReference Include="..\Esox.SharpAndRusty.Analyzers\Esox.SharpAndRusty.Analyzers.csproj"/>
+        <ProjectReference Include="..\Esox.SharpAndRusty.CodeFixes\Esox.SharpAndRusty.CodeFixes.csproj"/>
         <ProjectReference Include="..\Esox.SharpAndRusty\Esox.SharpAndRusty.csproj"/>
     </ItemGroup>
 

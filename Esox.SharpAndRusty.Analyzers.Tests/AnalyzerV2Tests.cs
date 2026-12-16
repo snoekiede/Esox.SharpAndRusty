@@ -1,0 +1,162 @@
+using System.Collections.Immutable;
+using Esox.SharpAndRusty.Types;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CodeActions;
+using Microsoft.CodeAnalysis.CodeFixes;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.Diagnostics;
+
+namespace Esox.SharpAndRusty.Analyzers.Tests;
+
+public class AnalyzerV2Tests
+{
+    private const string Prefix = "using System; using System.Threading.Tasks; using Esox.SharpAndRusty.Types; ";
+
+    [Theory]
+    [InlineData("await task;", "task")]
+    [InlineData("await Property;", "Property")]
+    [InlineData("await (Get()).ConfigureAwait(false);", "Get")]
+    [InlineData("await valueTask.ConfigureAwait(false);", "valueTask")]
+    [InlineData("await custom;", "custom")]
+    [InlineData("await custom.ConfigureAwait(false);", "ConfigureAwait")]
+    public async Task AwaitedExpressions_ReportExactlyOnce(string statement, string name)
+    {
+        var source = Prefix + """
+            using System.Runtime.CompilerServices;
+            class C {
+              Task<Result<int,string>> Property => Get();
+              Task<Result<int,string>> Get() => Task.FromResult(Result<int,string>.Ok(1));
+              struct Custom {
+                public TaskAwaiter<Result<int,string>> GetAwaiter() => Task.FromResult(Result<int,string>.Ok(1)).GetAwaiter();
+                public Custom ConfigureAwait(bool flag) => this;
+              }
+              async Task Run(Task<Result<int,string>> task, ValueTask<Result<int,string>> valueTask, Custom custom) { STATEMENT }
+            }
+            """.Replace("STATEMENT", statement);
+        var document = CreateDocument(source);
+        var diagnostics = await Analyze(document);
+        var diagnostic = Assert.Single(diagnostics);
+        Assert.Equal("ESOX1001", diagnostic.Id);
+        Assert.Contains(name, diagnostic.GetMessage());
+        Assert.Empty((await document.Project.GetCompilationAsync())!.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error));
+    }
+
+    [Fact]
+    public async Task AwaitedResultsThatAreUsed_DoNotReport()
+    {
+        var document = CreateDocument(Prefix + "class C { async Task Run(Task<Result<int,string>> task) { var x = await task; _ = await task; } }");
+        Assert.Empty(await Analyze(document));
+    }
+
+    [Fact]
+    public async Task StrictUnwrap_IsOptInAndTargetsLibraryMethods()
+    {
+        var source = Prefix + """
+            using Esox.SharpAndRusty.Extensions;
+            class C {
+              void M(Result<int,string> result, ExtendedResult<int,string> extended, Other other) {
+                result.Unwrap(); result.Expect("message"); extended.Unwrap(); extended.Expect("message");
+                ResultExtensions.Unwrap(result); ExtendedResultExtensions.Expect(extended, "message");
+                other.Unwrap(); other.Expect("message");
+              }
+            }
+            class Other { public void Unwrap() {} public void Expect(string s) {} }
+            """;
+        var disabled = CreateDocument(source);
+        Assert.Empty(await Analyze(disabled));
+        var enabled = CreateDocument(source, strict: true);
+        var compilation = (await enabled.Project.GetCompilationAsync())!;
+        Assert.Empty(compilation.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error));
+        var diagnostics = await Analyze(enabled);
+        Assert.Equal(6, diagnostics.Count(d => d.Id == "ESOX1004"));
+        Assert.Equal(6, diagnostics.Length);
+    }
+
+    [Theory]
+    [InlineData("Result<int,string>", "Result<int,string>.Ok(1)")]
+    [InlineData("ExtendedResult<int,string>", "ExtendedResult<int,string>.Ok(1)")]
+    [InlineData("Either<int,string>", "new Either<int,string>.Left(1)")]
+    [InlineData("Validation<int,string>", "new Validation<int,string>.Success(1)")]
+    [InlineData("Option<int>", "new Option<int>.Some(1)")]
+    public async Task MatchFix_CompilesForEachType(string type, string value)
+    {
+        var source = Prefix + $"class C {{ {type} Get() => {value}; void Run() {{ Get(); }} }}";
+        var document = CreateDocument(source);
+        var diagnostic = Assert.Single(await Analyze(document));
+        var fixedDocument = await ApplyFix(document, diagnostic, "Scaffold Match handling");
+        var text = (await fixedDocument.GetTextAsync()).ToString();
+        Assert.Contains("NotImplementedException", text);
+        Assert.Empty((await fixedDocument.Project.GetCompilationAsync())!.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error));
+        Assert.Empty(await Analyze(fixedDocument));
+    }
+
+    [Fact]
+    public async Task MatchFix_HandlesAwaitAndExistingNames()
+    {
+        var document = CreateDocument(Prefix + "class C { async Task Run(Task<Result<int,string>> task) { int value = 0, error = 0; await task; } }");
+        var diagnostic = Assert.Single(await Analyze(document));
+        var fixedDocument = await ApplyFix(document, diagnostic, "Scaffold Match handling");
+        var text = (await fixedDocument.GetTextAsync()).ToString();
+        Assert.Contains("await task", text);
+        Assert.Contains("value1", text);
+        Assert.Contains("error1", text);
+        Assert.Empty((await fixedDocument.Project.GetCompilationAsync())!.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error));
+        Assert.Empty(await Analyze(fixedDocument));
+    }
+
+    [Fact]
+    public async Task DiscardFix_PreservesAwaitAndComments()
+    {
+        var document = CreateDocument(Prefix + "class C { async Task Run(Task<Result<int,string>> task) { /* before */ await task.ConfigureAwait(false); // after\n } }");
+        var diagnostic = Assert.Single(await Analyze(document));
+        var fixedDocument = await ApplyFix(document, diagnostic, "Explicitly discard result");
+        var text = (await fixedDocument.GetTextAsync()).ToString();
+        Assert.Contains("/* before */", text);
+        Assert.Contains("await task.ConfigureAwait(false)", text);
+        Assert.Contains("// after", text);
+        Assert.Empty((await fixedDocument.Project.GetCompilationAsync())!.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error));
+        Assert.Empty(await Analyze(fixedDocument));
+    }
+
+    [Theory]
+    [InlineData("int _ = 0; Get();")]
+    [InlineData("Get(); int _ = 0;")]
+    public async Task DiscardFix_IsNotOfferedWhenUnderscoreIsInScope(string body)
+    {
+        var document = CreateDocument(Prefix + $"class C {{ Result<int,string> Get() => Result<int,string>.Ok(1); void Run() {{ {body} }} }}");
+        var diagnostic = Assert.Single(await Analyze(document));
+        var actions = await GetActions(document, diagnostic);
+        Assert.DoesNotContain(actions, action => action.Title == "Explicitly discard result");
+    }
+
+    private static Document CreateDocument(string source, bool strict = false)
+    {
+        var workspace = new AdhocWorkspace();
+        var project = workspace.AddProject("Test", LanguageNames.CSharp)
+            .WithParseOptions(new CSharpParseOptions(LanguageVersion.Preview))
+            .WithCompilationOptions(new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary)
+                .WithSpecificDiagnosticOptions(strict ? ImmutableDictionary<string, ReportDiagnostic>.Empty.Add("ESOX1004", ReportDiagnostic.Warn) : ImmutableDictionary<string, ReportDiagnostic>.Empty));
+        var paths = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator);
+        project = project.AddMetadataReferences(paths.Select(path => MetadataReference.CreateFromFile(path)));
+        project = project.AddMetadataReference(MetadataReference.CreateFromFile(typeof(Result<,>).Assembly.Location));
+        return project.AddDocument("Test.cs", source);
+    }
+
+    private static async Task<ImmutableArray<Diagnostic>> Analyze(Document document) =>
+        await (await document.Project.GetCompilationAsync())!.WithAnalyzers(ImmutableArray.Create<DiagnosticAnalyzer>(new UnhandledResultAnalyzer())).GetAnalyzerDiagnosticsAsync();
+
+    private static async Task<List<CodeAction>> GetActions(Document document, Diagnostic diagnostic)
+    {
+        var actions = new List<CodeAction>();
+        var context = new CodeFixContext(document, diagnostic, (action, _) => actions.Add(action), CancellationToken.None);
+        await new UnhandledResultCodeFixProvider().RegisterCodeFixesAsync(context);
+        return actions;
+    }
+
+    private static async Task<Document> ApplyFix(Document document, Diagnostic diagnostic, string title)
+    {
+        var action = Assert.Single(await GetActions(document, diagnostic), action => action.Title == title);
+        var operation = Assert.Single((await action.GetOperationsAsync(CancellationToken.None)).OfType<ApplyChangesOperation>());
+        return operation.ChangedSolution.GetDocument(document.Id)!;
+    }
+}

@@ -11,6 +11,7 @@ and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2
 
 ### Added
 
+- Analyzer v2 adds opt-in ESOX1004 for potentially throwing `Result` / `ExtendedResult` extraction (`dotnet_diagnostic.ESOX1004.severity = warning`) and IDE fixes to scaffold `Match` or explicitly discard ignored values.
 - Opt-in `System.Text.Json` converters for `Result`, `Option`, `Either`, `Validation`, and `Error`, including closed-generic converters for source-generated and Native AOT applications. Error metadata preserves registered types; unsupported types are rejected.
 - The non-generic `Result` helper provides `Ok()` / `Ok<E>()`, `Try`, and `TryAsync` without importing the extensions namespace. `Try` defaults to `Exception` errors; pass a mapper such as `Error.FromException` for other error types. Async cancellation propagates, with the supplied token checked before invocation. Existing entry points remain available.
 - `Option<T>` now provides `HasValue` and `IsEmpty` properties and `UnwrapOr` and `UnwrapOrElse` methods, aligning its fallback naming with `Result<T, E>`. Existing `IsSome()`, `IsNone()`, `GetValueOrDefault`, and `GetValueOrElse` extensions remain available.
@@ -23,7 +24,7 @@ and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2
 - **Breaking (2.0):** `Result<T, E>.TryAsync` and `ExtendedResult<T, TE>.TryAsync` propagate `OperationCanceledException` instead of mapping it. New overloads accept a cancellation token checked before invocation; the token is not passed to the operation or observed after it starts.
 - **Breaking (2.0):** Result collection `SequenceAsync`, `TraverseAsync`, and `TraverseParallelAsync` preserve the original error type and value instead of converting errors to `Error`. The sequential methods now propagate cancellation as `OperationCanceledException` rather than returning an interrupted `Error`.
 - Corrected `TryGet` nullable annotations for `Result`, `ExtendedResult`, `Validation`, and `Either`. Explicit null payloads remain supported, so callers using nullable type arguments must check extracted values.
-- The analyzer recognizes parenthesized awaited calls and documents that assignment or member access counts as use, not proof of handling.
+- The analyzer recognizes ignored awaited results from tasks, value tasks, variables, properties, and custom awaitables; assignment or member access counts as use, not proof of handling.
 - CI audits dependencies, validates packaged analyzers and packages on every build, and publishes unsigned packages only via manual workflow dispatch on `main`.
 - Kept `Option<T>` as a reference-type record for compatibility with its existing `Some`/`None` patterns; it is not allocation-free and references to it can be null.
 

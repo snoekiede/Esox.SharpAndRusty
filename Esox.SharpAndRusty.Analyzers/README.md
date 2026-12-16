@@ -86,11 +86,17 @@ var ok = Result<int, string>.Ok(42);
 var err = Result<int, string>.Err("failed");
 ```
 
+### ESOX1004: Avoid throwing result extraction (optional)
+
+Disabled by default, this rule warns on the library's `Unwrap()` and `Expect()` methods for `Result<T, E>` and `ExtendedResult<T, TE>`, including explicit static calls. These methods throw on failure; consider handling both cases with `Match` instead. Enable the rule in `.editorconfig` as shown below. It does not flag custom methods with the same names or other potentially throwing APIs.
+
 ### Awaited results
 
-ESOX1001 and ESOX1002 also apply to awaited calls. `await GetUserAsync();` is reported when `GetUserAsync` returns
-`Task<Result<T, E>>` or `ValueTask<Result<T, E>>` (or the `Option<T>` equivalents) and the result is discarded,
-including calls ending in `.ConfigureAwait(...)`.
+ESOX1001 and ESOX1002 also apply when an awaited expression produces a result or option and its value is ignored. This includes tasks, value tasks, variables, properties, custom awaitables and `.ConfigureAwait(...)`. Assigned, returned, handled and explicitly discarded values are treated as used.
+
+### IDE code fixes
+
+For ESOX1001 and ESOX1002, the IDE can explicitly discard the value or scaffold a `Match` call. The scaffold throws `NotImplementedException` in each branch: replace both placeholders with appropriate handling. The discard fix is not offered when `_` refers to an existing symbol. Both fixes retain an `await` and evaluate the original expression once.
 
 ## Installation
 
@@ -116,10 +122,12 @@ applications.
 
 ## Configuration
 
-The analyzers are enabled by default with **Warning** severity. You can configure them in your `.editorconfig` or
-`globalconfig` file:
+ESOX1001 through ESOX1003 are enabled by default with **Warning** severity; ESOX1004 is opt-in. Configure them in your `.editorconfig` or `globalconfig` file:
 
 ```ini
+# Enable optional strict result extraction checks
+dotnet_diagnostic.ESOX1004.severity = warning
+
 # Promote to error
 dotnet_diagnostic.ESOX1001.severity = error
 dotnet_diagnostic.ESOX1002.severity = error
