@@ -285,7 +285,7 @@ public class ResultExtensionsAdvancedTests
         };
 
         // Act
-        var (successes, failures) = results.Partition();
+        (var successes, var failures) = results.Partition();
 
         // Assert
         Assert.Equal(new[] { 1, 2, 3 }, successes);
@@ -304,7 +304,7 @@ public class ResultExtensionsAdvancedTests
         };
 
         // Act
-        var (successes, failures) = results.Partition();
+        (var successes, var failures) = results.Partition();
 
         // Assert
         Assert.Equal(new[] { 1, 2, 3 }, successes);
@@ -323,7 +323,7 @@ public class ResultExtensionsAdvancedTests
         };
 
         // Act
-        var (successes, failures) = results.Partition();
+        (var successes, var failures) = results.Partition();
 
         // Assert
         Assert.Empty(successes);

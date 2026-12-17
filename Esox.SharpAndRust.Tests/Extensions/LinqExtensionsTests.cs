@@ -17,7 +17,10 @@ public class LinqExtensionsTests
 
         // Assert
         Assert.True(result.IsSome());
-        if (result is Option<int>.Some some) Assert.Equal(84, some.Value);
+        if (result is Option<int>.Some some)
+        {
+            Assert.Equal(84, some.Value);
+        }
     }
 
     [Fact]
@@ -48,7 +51,10 @@ public class LinqExtensionsTests
 
         // Assert
         Assert.True(result.IsSome());
-        if (result is Option<int>.Some some) Assert.Equal(30, some.Value);
+        if (result is Option<int>.Some some)
+        {
+            Assert.Equal(30, some.Value);
+        }
     }
 
     [Fact]
@@ -96,7 +102,10 @@ public class LinqExtensionsTests
 
         // Assert
         Assert.True(result.IsSome());
-        if (result is Option<int>.Some some) Assert.Equal(42, some.Value);
+        if (result is Option<int>.Some some)
+        {
+            Assert.Equal(42, some.Value);
+        }
     }
 
     [Fact]
@@ -129,7 +138,10 @@ public class LinqExtensionsTests
 
         // Assert
         Assert.True(result.IsSome());
-        if (result is Option<int>.Some some) Assert.Equal(30, some.Value);
+        if (result is Option<int>.Some some)
+        {
+            Assert.Equal(30, some.Value);
+        }
     }
 
     [Fact]
@@ -168,7 +180,10 @@ public class LinqExtensionsTests
 
         // Assert
         Assert.True(result.IsSome());
-        if (result is Option<int>.Some some) Assert.Equal(20, some.Value); // 5 * 2 * 2
+        if (result is Option<int>.Some some)
+        {
+            Assert.Equal(20, some.Value); // 5 * 2 * 2
+        }
     }
 
 
@@ -273,7 +288,10 @@ public class LinqExtensionsTests
 
         // Assert
         Assert.True(result.IsSome());
-        if (result is Option<int>.Some some) Assert.Equal(30, some.Value);
+        if (result is Option<int>.Some some)
+        {
+            Assert.Equal(30, some.Value);
+        }
     }
 
     [Fact]
@@ -304,7 +322,10 @@ public class LinqExtensionsTests
 
         // Assert
         Assert.True(result.IsSome());
-        if (result is Option<int>.Some some) Assert.Equal(84, some.Value);
+        if (result is Option<int>.Some some)
+        {
+            Assert.Equal(84, some.Value);
+        }
     }
 
     [Fact]
@@ -398,7 +419,9 @@ public class LinqExtensionsTests
 
         if (queryResult is Option<int>.Some querySome &&
             methodResult is Option<int>.Some methodSome)
+        {
             Assert.Equal(querySome.Value, methodSome.Value);
+        }
     }
 
     [Fact]
@@ -427,6 +450,8 @@ public class LinqExtensionsTests
 
         if (queryResult is Option<int>.Some querySome &&
             methodResult is Option<int>.Some methodSome)
+        {
             Assert.Equal(querySome.Value, methodSome.Value);
+        }
     }
 }

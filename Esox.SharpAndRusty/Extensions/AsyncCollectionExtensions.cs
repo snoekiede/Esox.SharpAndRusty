@@ -45,9 +45,13 @@ public static class AsyncCollectionExtensions
 
                 var option = await task.ConfigureAwait(false);
                 if (option is Option<T>.Some some)
+                {
                     results.Add(some.Value);
+                }
                 else
+                {
                     return new Option<IEnumerable<T>>.None();
+                }
             }
 
             return new Option<IEnumerable<T>>.Some(results);
@@ -86,7 +90,10 @@ public static class AsyncCollectionExtensions
                 cancellationToken.ThrowIfCancellationRequested();
 
                 var option = await task.ConfigureAwait(false);
-                if (option is Option<T>.Some some) results.Add(some.Value);
+                if (option is Option<T>.Some some)
+                {
+                    results.Add(some.Value);
+                }
             }
 
             return results;
@@ -118,9 +125,13 @@ public static class AsyncCollectionExtensions
                 
                 var option = await asyncSelector(item).ConfigureAwait(false);
                 if (option is Option<U>.Some some)
+                {
                     values.Add(some.Value);
+                }
                 else
+                {
                     return new Option<IEnumerable<U>>.None();
+                }
             }
 
             return new Option<IEnumerable<U>>.Some(values);
@@ -176,7 +187,7 @@ public static class AsyncCollectionExtensions
                 options,
                 async (tuple, _) =>
                 {
-                    var (item, index) = tuple;
+                    (var item, var index) = tuple;
                     results[index] = await asyncSelector(item).ConfigureAwait(false);
                 }).ConfigureAwait(false);
 
@@ -184,9 +195,13 @@ public static class AsyncCollectionExtensions
             foreach (var option in results)
             {
                 if (option is Option<U>.Some some)
+                {
                     values.Add(some.Value);
+                }
                 else
+                {
                     return new Option<IEnumerable<U>>.None();
+                }
             }
 
             return new Option<IEnumerable<U>>.Some(values);
@@ -237,9 +252,13 @@ public static class AsyncCollectionExtensions
 
                 var result = await asyncSelector(item).ConfigureAwait(false);
                 if (result.TryGetValue(out var value))
+                {
                     values.Add(value);
+                }
                 else if (result.TryGetError(out var error))
+                {
                     return Result<IEnumerable<U>, E>.Err(error);
+                }
             }
 
             return Result<IEnumerable<U>, E>.Ok(values);
@@ -299,7 +318,7 @@ public static class AsyncCollectionExtensions
                 options,
                 async (tuple, _) =>
                 {
-                    var (item, index) = tuple;
+                    (var item, var index) = tuple;
                     results[index] = await asyncSelector(item).ConfigureAwait(false);
                 }).ConfigureAwait(false);
 
@@ -307,9 +326,13 @@ public static class AsyncCollectionExtensions
             foreach (var result in results)
             {
                 if (result.TryGetValue(out var value))
+                {
                     values.Add(value);
+                }
                 else if (result.TryGetError(out var error))
+                {
                     return Result<IEnumerable<U>, E>.Err(error);
+                }
             }
 
             return Result<IEnumerable<U>, E>.Ok(values);
@@ -353,7 +376,10 @@ public static class AsyncCollectionExtensions
                 cancellationToken.ThrowIfCancellationRequested();
 
                 var result = await task.ConfigureAwait(false);
-                if (result.TryGetValue(out var value)) successes.Add(value);
+                if (result.TryGetValue(out var value))
+                {
+                    successes.Add(value);
+                }
             }
 
             return successes;
@@ -400,9 +426,13 @@ public static class AsyncCollectionExtensions
 
                 var result = await task.ConfigureAwait(false);
                 if (result.TryGetValue(out var value))
+                {
                     results.Add(value);
+                }
                 else if (result.TryGetError(out var error))
+                {
                     return Result<IEnumerable<T>, E>.Err(error);
+                }
             }
 
             return Result<IEnumerable<T>, E>.Ok(results);
@@ -442,7 +472,10 @@ public static class AsyncCollectionExtensions
                 cancellationToken.ThrowIfCancellationRequested();
 
                 var result = await task.ConfigureAwait(false);
-                if (result.TryGetError(out var error)) errors.Add(error);
+                if (result.TryGetError(out var error))
+                {
+                    errors.Add(error);
+                }
             }
 
             return errors;
@@ -488,8 +521,13 @@ public static class AsyncCollectionExtensions
 
                 var result = await task.ConfigureAwait(false);
                 if (result.TryGetValue(out var value))
+                {
                     successes.Add(value);
-                else if (result.TryGetError(out var error)) failures.Add(error);
+                }
+                else if (result.TryGetError(out var error))
+                {
+                    failures.Add(error);
+                }
             }
 
             return (successes, failures);

@@ -42,28 +42,43 @@ public sealed class EsoxJsonConverterFactory : JsonConverterFactory
     /// <inheritdoc />
     public override JsonConverter CreateConverter(Type typeToConvert, JsonSerializerOptions options)
     {
-        if (typeToConvert == typeof(Error)) return _errorConverter;
-        var unionType = GetUnionType(typeToConvert) ??
-            throw new NotSupportedException($"Unsupported type '{typeToConvert}'.");
-        var definition = unionType.GetGenericTypeDefinition();
-        var converterType = definition == typeof(Result<,>) ? typeof(ResultJsonConverter<,>) :
+        if (typeToConvert == typeof(Error))
+        {
+            return _errorConverter;
+        }
+
+        Type unionType = GetUnionType(typeToConvert) ??
+                         throw new NotSupportedException($"Unsupported type '{typeToConvert}'.");
+        Type definition = unionType.GetGenericTypeDefinition();
+        Type converterType = definition == typeof(Result<,>) ? typeof(ResultJsonConverter<,>) :
             definition == typeof(ExtendedResult<,>) ? typeof(ExtendedResultJsonConverter<,>) :
             definition == typeof(Option<>) ? typeof(OptionJsonConverter<>) :
             definition == typeof(Validation<,>) ? typeof(ValidationJsonConverter<,>) :
             typeof(EitherJsonConverter<,>);
-        var converter = (JsonConverter)Activator.CreateInstance(converterType.MakeGenericType(unionType.GetGenericArguments()))!;
-        if (typeToConvert == unionType) return converter;
+        JsonConverter converter = (JsonConverter)Activator.CreateInstance(converterType.MakeGenericType(unionType.GetGenericArguments()))!;
+        if (typeToConvert == unionType)
+        {
+            return converter;
+        }
 
-        var adapterType = typeof(UnionCaseJsonConverter<,>).MakeGenericType(unionType, typeToConvert);
+        Type adapterType = typeof(UnionCaseJsonConverter<,>).MakeGenericType(unionType, typeToConvert);
         return (JsonConverter)Activator.CreateInstance(adapterType, converter)!;
     }
 
     private static Type? GetUnionType(Type type)
     {
-        if (type.IsGenericType && IsUnionDefinition(type.GetGenericTypeDefinition())) return type;
-        var baseType = type.BaseType;
-        if (baseType is null || !baseType.IsGenericType || !type.IsSealed) return null;
-        var definition = baseType.GetGenericTypeDefinition();
+        if (type.IsGenericType && IsUnionDefinition(type.GetGenericTypeDefinition()))
+        {
+            return type;
+        }
+
+        Type? baseType = type.BaseType;
+        if (baseType is null || !baseType.IsGenericType || !type.IsSealed)
+        {
+            return null;
+        }
+
+        Type definition = baseType.GetGenericTypeDefinition();
         return definition != typeof(Result<,>) && IsUnionDefinition(definition) &&
                type.DeclaringType is { IsGenericType: true } declaringType &&
                declaringType.GetGenericTypeDefinition() == definition ? baseType : null;

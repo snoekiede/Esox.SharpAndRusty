@@ -235,7 +235,10 @@ public abstract record Validation<T, E>
         {
             ArgumentNullException.ThrowIfNull(errors);
             if (errors.IsEmpty)
+            {
                 throw new ArgumentException("A failed validation requires at least one error.", nameof(errors));
+            }
+
             return errors;
         }
 

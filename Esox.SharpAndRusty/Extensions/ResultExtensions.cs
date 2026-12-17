@@ -321,9 +321,13 @@ public static class ResultExtensions
             foreach (var result in results)
             {
                 if (result.TryGetValue(out var value))
+                {
                     values.Add(value);
+                }
                 else if (result.TryGetError(out var error))
+                {
                     return Result<IEnumerable<T>, E>.Err(error);
+                }
             }
 
             return Result<IEnumerable<T>, E>.Ok(values);
@@ -352,9 +356,13 @@ public static class ResultExtensions
             foreach (var result in results)
             {
                 if (result.TryGetValue(out var value))
+                {
                     successes.Add(value);
+                }
                 else if (result.TryGetError(out var error))
+                {
                     failures.Add(error);
+                }
             }
 
             return (successes, failures);
@@ -374,7 +382,8 @@ public static class ResultExtensions
         /// <param name="mapper">The function to apply to the success value.</param>
         /// <param name="exceptionToErrorMapper">Converts a thrown exception into an error value.</param>
         /// <returns>A Result containing the mapped value, or an error if this Result or the mapper failed.</returns>
-        /// <exception cref="ArgumentNullException">Thrown when mapper is null.</exception>
+        /// <exception cref="ArgumentNullException">Thrown when either delegate is null.</exception>
+        /// <exception cref="InvalidOperationException">Thrown when this Result is uninitialized.</exception>
         /// <example>
         ///     <code>
         /// var result = Result&lt;int, Error&gt;.Ok(10)
@@ -386,14 +395,28 @@ public static class ResultExtensions
         {
             ArgumentNullException.ThrowIfNull(mapper);
             ArgumentNullException.ThrowIfNull(exceptionToErrorMapper);
+
+            if (!result.TryGetValue(out var value))
+            {
+                if (result.TryGetError(out var error))
+                {
+                    return Result<U, E>.Err(error);
+                }
+
+                throw new InvalidOperationException("Result is neither success nor failure.");
+            }
+
+            U mappedValue;
             try
             {
-                return result.Map(mapper);
+                mappedValue = mapper(value);
             }
             catch (Exception ex)
             {
                 return Result<U, E>.Err(exceptionToErrorMapper(ex));
             }
+
+            return Result<U, E>.Ok(mappedValue);
         }
     }
     

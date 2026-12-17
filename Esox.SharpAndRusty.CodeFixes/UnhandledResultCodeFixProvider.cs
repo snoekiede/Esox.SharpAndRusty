@@ -25,22 +25,39 @@ public sealed class UnhandledResultCodeFixProvider : CodeFixProvider
     {
         var root = await context.Document.GetSyntaxRootAsync(context.CancellationToken).ConfigureAwait(false);
         var model = await context.Document.GetSemanticModelAsync(context.CancellationToken).ConfigureAwait(false);
-        if (root is null || model is null) return;
+        if (root is null || model is null)
+        {
+            return;
+        }
+
         var diagnostic = context.Diagnostics[0];
         var node = root.FindNode(diagnostic.Location.SourceSpan, getInnermostNodeForTie: true);
         var statement = node.FirstAncestorOrSelf<ExpressionStatementSyntax>();
-        if (statement is null) return;
+        if (statement is null)
+        {
+            return;
+        }
 
         if (!model.LookupSymbols(statement.SpanStart, name: "_").Any())
+        {
             context.RegisterCodeFix(CodeAction.Create("Explicitly discard result", cancellation =>
-                ReplaceAsync(context.Document, root, statement,
-                    ((AssignmentExpressionSyntax)SyntaxFactory.ParseExpression("_ = default"))
+                    ReplaceAsync(context.Document, root, statement,
+                        ((AssignmentExpressionSyntax)SyntaxFactory.ParseExpression("_ = default"))
                         .WithRight(statement.Expression.WithoutTrivia()), cancellation),
                 "ExplicitDiscard"), diagnostic);
+        }
 
         var type = model.GetTypeInfo(statement.Expression, context.CancellationToken).Type as INamedTypeSymbol;
-        if (type?.ContainingNamespace.ToDisplayString() != "Esox.SharpAndRusty.Types") return;
-        if (type.Name is not ("Result" or "ExtendedResult" or "Either" or "Validation" or "Option")) return;
+        if (type?.ContainingNamespace.ToDisplayString() != "Esox.SharpAndRusty.Types")
+        {
+            return;
+        }
+
+        if (type.Name is not ("Result" or "ExtendedResult" or "Either" or "Validation" or "Option"))
+        {
+            return;
+        }
+
         context.RegisterCodeFix(CodeAction.Create("Scaffold Match handling", cancellation =>
             ReplaceAsync(context.Document, root, statement, CreateMatch(statement.Expression, type, model, statement.SpanStart), cancellation),
             "ScaffoldMatch"), diagnostic);
@@ -79,7 +96,11 @@ public sealed class UnhandledResultCodeFixProvider : CodeFixProvider
     {
         var action = compilation.GetTypeByMetadataName("System.Action`1");
         var list = compilation.GetTypeByMetadataName("System.Collections.Immutable.ImmutableList`1");
-        if (action is null || list is null || type.TypeArguments.Length != 2) return false;
+        if (action is null || list is null || type.TypeArguments.Length != 2)
+        {
+            return false;
+        }
+
         var success = action.Construct(type.TypeArguments[0]);
         var failure = action.Construct(list.Construct(type.TypeArguments[1]));
         return type.GetMembers("Match").OfType<IMethodSymbol>().Any(method =>

@@ -309,9 +309,13 @@ public static class ExtendedResultExtensions
             foreach (var result in results)
             {
                 if (result.TryGetValue(out var value))
+                {
                     values.Add(value);
+                }
                 else if (result.TryGetError(out var error))
+                {
                     return ExtendedResult<IEnumerable<T>, E>.Err(error);
+                }
             }
 
             return ExtendedResult<IEnumerable<T>, E>.Ok(values);
@@ -340,9 +344,13 @@ public static class ExtendedResultExtensions
             foreach (var result in results)
             {
                 if (result.TryGetValue(out var value))
+                {
                     successes.Add(value);
+                }
                 else if (result.TryGetError(out var error))
+                {
                     failures.Add(error);
+                }
             }
 
             return (successes, failures);

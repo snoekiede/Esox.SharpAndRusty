@@ -90,7 +90,9 @@ public static class OptionLinqExtensions
             ArgumentNullException.ThrowIfNull(resultSelector, nameof(resultSelector));
 
             if (option is not Option<T>.Some some)
+            {
                 return new Option<TResult>.None();
+            }
 
             var collectionOption = collectionSelector(some.Value);
 
@@ -128,7 +130,10 @@ public static class OptionLinqExtensions
         public Option<TResult> SelectMany<TResult>(
             Func<T, Option<TResult>> selector)
         {
-            if (selector is null) throw new ArgumentNullException(nameof(selector));
+            if (selector is null)
+            {
+                throw new ArgumentNullException(nameof(selector));
+            }
 
             return option is Option<T>.Some some
                 ? selector(some.Value)

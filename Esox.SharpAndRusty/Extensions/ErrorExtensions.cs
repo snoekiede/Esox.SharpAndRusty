@@ -18,7 +18,11 @@ public static class ErrorExtensions
         /// <exception cref="ArgumentNullException">Thrown when exception is null.</exception>
         public Result<T, Error> ToResult<T>()
         {
-            if (exception is null) throw new ArgumentNullException(nameof(exception));
+            if (exception is null)
+            {
+                throw new ArgumentNullException(nameof(exception));
+            }
+
             return Result<T, Error>.Err(Error.FromException(exception));
         }    
     }
@@ -71,7 +75,10 @@ public static class ErrorExtensions
     public static async Task<Result<T, Error>> TryAsync<T>(Func<Task<T>> operation,
         CancellationToken cancellationToken = default)
     {
-        if (operation is null) throw new ArgumentNullException(nameof(operation));
+        if (operation is null)
+        {
+            throw new ArgumentNullException(nameof(operation));
+        }
 
         try
         {

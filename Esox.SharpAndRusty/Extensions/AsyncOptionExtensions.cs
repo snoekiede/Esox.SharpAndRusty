@@ -224,9 +224,13 @@ public static class AsyncOptionExtensions
             cancellationToken.ThrowIfCancellationRequested();
 
             if (option is Option<T>.Some some)
+            {
                 await onSomeAsync(some.Value).ConfigureAwait(false);
+            }
             else
+            {
                 await onNoneAsync().ConfigureAwait(false);
+            }
         }
 
         /// <summary>
@@ -256,7 +260,10 @@ public static class AsyncOptionExtensions
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            if (option is Option<T>.Some some) return await onSomeAsync(some.Value).ConfigureAwait(false);
+            if (option is Option<T>.Some some)
+            {
+                return await onSomeAsync(some.Value).ConfigureAwait(false);
+            }
 
             return await onNoneAsync().ConfigureAwait(false);
         }
@@ -284,7 +291,10 @@ public static class AsyncOptionExtensions
             Func<Task<E>> asyncErrorFactory,
             CancellationToken cancellationToken = default)
         {
-            if (option is Option<T>.Some some) return Result<T, E>.Ok(some.Value);
+            if (option is Option<T>.Some some)
+            {
+                return Result<T, E>.Ok(some.Value);
+            }
 
             cancellationToken.ThrowIfCancellationRequested();
             var error = await asyncErrorFactory().ConfigureAwait(false);

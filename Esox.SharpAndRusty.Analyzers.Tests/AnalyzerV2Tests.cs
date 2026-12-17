@@ -22,17 +22,17 @@ public class AnalyzerV2Tests
     public async Task AwaitedExpressions_ReportExactlyOnce(string statement, string name)
     {
         var source = Prefix + """
-            using System.Runtime.CompilerServices;
-            class C {
-              Task<Result<int,string>> Property => Get();
-              Task<Result<int,string>> Get() => Task.FromResult(Result<int,string>.Ok(1));
-              struct Custom {
-                public TaskAwaiter<Result<int,string>> GetAwaiter() => Task.FromResult(Result<int,string>.Ok(1)).GetAwaiter();
-                public Custom ConfigureAwait(bool flag) => this;
-              }
-              async Task Run(Task<Result<int,string>> task, ValueTask<Result<int,string>> valueTask, Custom custom) { STATEMENT }
-            }
-            """.Replace("STATEMENT", statement);
+                              using System.Runtime.CompilerServices;
+                              class C {
+                                Task<Result<int,string>> Property => Get();
+                                Task<Result<int,string>> Get() => Task.FromResult(Result<int,string>.Ok(1));
+                                struct Custom {
+                                  public TaskAwaiter<Result<int,string>> GetAwaiter() => Task.FromResult(Result<int,string>.Ok(1)).GetAwaiter();
+                                  public Custom ConfigureAwait(bool flag) => this;
+                                }
+                                async Task Run(Task<Result<int,string>> task, ValueTask<Result<int,string>> valueTask, Custom custom) { STATEMENT }
+                              }
+                              """.Replace("STATEMENT", statement);
         var document = CreateDocument(source);
         var diagnostics = await Analyze(document);
         var diagnostic = Assert.Single(diagnostics);
@@ -52,16 +52,16 @@ public class AnalyzerV2Tests
     public async Task StrictUnwrap_IsOptInAndTargetsLibraryMethods()
     {
         var source = Prefix + """
-            using Esox.SharpAndRusty.Extensions;
-            class C {
-              void M(Result<int,string> result, ExtendedResult<int,string> extended, Other other) {
-                result.Unwrap(); result.Expect("message"); extended.Unwrap(); extended.Expect("message");
-                ResultExtensions.Unwrap(result); ExtendedResultExtensions.Expect(extended, "message");
-                other.Unwrap(); other.Expect("message");
-              }
-            }
-            class Other { public void Unwrap() {} public void Expect(string s) {} }
-            """;
+                              using Esox.SharpAndRusty.Extensions;
+                              class C {
+                                void M(Result<int,string> result, ExtendedResult<int,string> extended, Other other) {
+                                  result.Unwrap(); result.Expect("message"); extended.Unwrap(); extended.Expect("message");
+                                  ResultExtensions.Unwrap(result); ExtendedResultExtensions.Expect(extended, "message");
+                                  other.Unwrap(); other.Expect("message");
+                                }
+                              }
+                              class Other { public void Unwrap() {} public void Expect(string s) {} }
+                              """;
         var disabled = CreateDocument(source);
         Assert.Empty(await Analyze(disabled));
         var enabled = CreateDocument(source, strict: true);
@@ -99,13 +99,13 @@ public class AnalyzerV2Tests
     public async Task MatchFix_UsesGenericFallbackForOlderValidation()
     {
         var source = Prefix + """
-            namespace Esox.SharpAndRusty.Types {
-              public class Validation<T,E> {
-                public TResult Match<TResult>(Func<T,TResult> success, Func<System.Collections.Immutable.ImmutableList<E>,TResult> failure) => throw new Exception();
-              }
-            }
-            class C { Validation<int,string> Get() => new(); void Run() { Get(); } }
-            """;
+                              namespace Esox.SharpAndRusty.Types {
+                                public class Validation<T,E> {
+                                  public TResult Match<TResult>(Func<T,TResult> success, Func<System.Collections.Immutable.ImmutableList<E>,TResult> failure) => throw new Exception();
+                                }
+                              }
+                              class C { Validation<int,string> Get() => new(); void Run() { Get(); } }
+                              """;
         var document = CreateDocument(source);
         var diagnostic = Assert.Single(await Analyze(document));
         var fixedDocument = await ApplyFix(document, diagnostic, "Scaffold Match handling");

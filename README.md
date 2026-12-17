@@ -9,7 +9,7 @@ A production-focused C# library that brings Rust-inspired patterns to .NET, incl
 - ✅ **Rust-Inspired API**: Familiar patterns for developers coming from Rust or functional programming
 - ✅ **Rich Error Type**: Rust-inspired `Error` type with context chaining, metadata, and error categorization
 - ✅ **Zero Overhead**: `Result<T,E>` is a `readonly struct` for minimal allocation pressure
-- ✅ **ExtendedResult<T,TE>**: Record-based alternative with sealed `Success`/`Failure` subtypes for exhaustive C# switch expressions and structural equality
+- ✅ **ExtendedResult<T,TE>**: Record-based alternative with sealed `Success`/`Failure` subtypes and structural equality
 - ✅ **Functional Composition**: Chain operations with `Map`, `Bind`, `MapError`, and `OrElse`
 - ✅ **Railway-Oriented Programming**: Build flat success/failure pipelines with `Bind`, `Map`, `Ensure`, `Tap`, `MapError`, and `OrElse` (see [Railway-Oriented Programming](#-railway-oriented-programming))
 - ✅ **Error Accumulation**: `Validation<T,E>` with `Apply`, `TraverseValidation`, and `Sequence` collects *all* errors instead of stopping at the first
@@ -524,6 +524,17 @@ Result<string, Error> contents = await Result.TryAsync(
 
 Without a mapper, `Try` and `TryAsync` return `Exception` errors; a mapper chooses another error type. Synchronous `Try` captures all exceptions, including cancellation. The `TryAsync` methods on `Result`, `Result<T, E>`, `ExtendedResult<T, TE>`, `TryExtensions`, and `ErrorExtensions` propagate `OperationCanceledException` and check a supplied token before invoking the operation. They do not pass the token to the operation or observe it after the operation starts. Mapper exceptions propagate.
 
+`TryExtensions.TryOptionAsync` returns `None` for null results or non-cancellation exceptions, but propagates `OperationCanceledException` (a breaking change in 2.0). Its original overload checks the token before invocation only; capture the token in the delegate if needed. The token-aware overload passes it explicitly:
+
+```csharp
+using Esox.SharpAndRusty.Extensions;
+
+var text = await TryExtensions.TryOptionAsync<string>(
+    token => ReadOptionalTextAsync(token), cancellationToken);
+```
+
+Cancellation after invocation is cooperative: the operation must observe the token. Neither overload checks it again after the operation returns. Passing a literal `null` delegate with an explicit token is ambiguous between overloads; cast it to the intended delegate type.
+
 ### Mapping with Code That Can Throw: `TryMap`
 
 `Map` is for transformations that cannot fail, so it does not catch exceptions. When the mapper may throw (for example
@@ -545,13 +556,14 @@ var asText = Result<int, string>.Ok(10).TryMap(x => x / 0, ex => $"Math failed: 
 
 Caveats:
 - An existing failure is passed through unchanged and the mapper is not called.
+- An uninitialized result throws `InvalidOperationException`; it is not converted into an error. Exceptions from the exception-to-error handler also propagate.
 - All exceptions thrown by the mapper are caught, including unexpected ones, so do not use `TryMap` for control flow.
 - For code you own, prefer a function that returns a `Result` and chain it with `Bind`; `TryMap` is a bridge for exception-based code.
 
-`TryMapAsync` accepts an async mapper on either `Result<T, E>` or `Task<Result<T, E>>`. It converts mapper exceptions except `OperationCanceledException`, which propagates. The token is checked before mapping (after awaiting an input task) and after a successful mapper; it is not passed to either delegate and cannot interrupt them. Input-task and error-mapper exceptions propagate unchanged.
+`TryMapAsync` accepts an async mapper on either `Result<T, E>` or `Task<Result<T, E>>`. It converts mapper exceptions except `OperationCanceledException`, which propagates. The token is checked before mapping (after awaiting an input task) and after a successful mapper. A token-aware overload passes it to the mapper for cooperative cancellation; the original overload does not. Neither overload cancels the input task or error mapper. Input-task and error-mapper exceptions propagate unchanged.
 
 ```csharp
-var loaded = await result.TryMapAsync(id => LoadAsync(id, cancellationToken), Error.FromException, cancellationToken);
+var loaded = await result.TryMapAsync((id, token) => LoadAsync(id, token), Error.FromException, cancellationToken);
 ```
 
 ### Safe Value Extraction
@@ -985,16 +997,14 @@ These helpers await the input result task before checking the token, so the toke
 
 ## ExtendedResult&lt;T, TE&gt;
 
-`ExtendedResult<T, TE>` is the **record-based** sibling of `Result<T, E>`. Its `Success` and `Failure` subtypes are sealed records, which enables
-- **exhaustive C# switch expressions** without a catch-all `_ =>` arm, and
-- **structural equality** out-of-the-box via the record mechanism.
+`ExtendedResult<T, TE>` is the **record-based** sibling of `Result<T, E>`. Its `Success` and `Failure` subtypes are sealed records with structural equality. Use `Match` to supply handlers for both cases.
 
 ### When to choose ExtendedResult vs Result
 
 | | `Result<T, E>` | `ExtendedResult<T, TE>` |
 |---|---|---|
 | **Memory** | Stack (`readonly struct`, zero heap alloc) | Heap (record class) |
-| **Switch exhaustiveness** | Requires `IsSuccess`/`IsFailure` guards | Native sealed subtypes — compiler enforces exhaustiveness |
+| **Two-branch handling** | `Match` requires success and failure handlers | `Match` requires success and failure handlers |
 | **Equality** | Manual `IEquatable<T>` | Record structural equality |
 | **LINQ / Map / Bind** | Full extension-method support | Full extension-method support |
 | **Implicit conversions** | ✅ | ✅ |
@@ -1020,19 +1030,12 @@ var explicit2 = ExtendedResult<string, string>.Err("oops");
 
 ### Pattern matching
 
-Because `Success` and `Failure` are sealed records, the compiler can verify exhaustiveness at compile time:
+`Match` requires handlers for both library-provided cases. C# does not treat the sealed case records as an exhaustive union: a switch over just those cases produces a non-exhaustiveness warning. `Option`, `Either`, `Validation`, and `ExtendedResult` also have protected record copy constructors, so external records can introduce additional cases. For such cases, `ExtendedResult`, `Either`, and `Validation` throw from `Match`; `Option.Match` treats a non-`Some` value as `None`. Avoid introducing external cases.
 
 ```csharp
 var result = ExtendedResult<int, string>.Ok(42);
 
-// Exhaustive switch expression — no _ => required
-var message = result switch
-{
-    ExtendedResult<int, string>.Success(var value) => $"Value: {value}",
-    ExtendedResult<int, string>.Failure(var error) => $"Error: {error}"
-};
-
-// Match helper — functional style
+// Match requires both handlers
 var display = result.Match(
     success: value => $"Got: {value}",
     failure: error => $"Failed: {error}"
@@ -1256,7 +1259,7 @@ var validValues = options
 
 ### `ExtendedResult<T, TE>` Type
 
-Record-based result type. `Success` and `Failure` are sealed records, enabling exhaustive pattern matching and structural equality.
+Record-based result type. `Success` and `Failure` are sealed records with structural equality; `Match` requires handlers for both cases.
 
 #### Properties
 - `bool IsSuccess` - `true` if the result is a `Success`
@@ -1539,7 +1542,7 @@ The library includes comprehensive test coverage with **460+ unit tests** coveri
   - Cancellation token support (all async methods with cancellation scenarios)
 - **ExtendedResult<T, TE>** (93 tests)
   - Creation via `Ok`, `Err`, and implicit conversions
-  - Exhaustive pattern matching via `Success`/`Failure` subtypes (returning and void overloads)
+  - Two-branch `Match` handling (returning and void overloads)
   - Equality and hash code (record structural equality)
   - `TryGetValue` / `TryGetError` / `UnwrapOr` / `UnwrapOrElse`
   - `OrElse` / `Inspect` / `InspectErr`

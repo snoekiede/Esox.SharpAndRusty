@@ -89,7 +89,10 @@ public static class ValidationExtensions
                 break;
         }
 
-        if (has1 && has2 && has3) return Validation<TResult, E>.Valid(combiner(v1!, v2!, v3!));
+        if (has1 && has2 && has3)
+        {
+            return Validation<TResult, E>.Valid(combiner(v1!, v2!, v3!));
+        }
 
         return Validation<TResult, E>.Invalid(errors);
     }
@@ -141,8 +144,10 @@ public static class ValidationExtensions
         }
 
         if (values.Count == 4)
+        {
             return Validation<TResult, E>.Valid(
                 combiner((T1)values[0]!, (T2)values[1]!, (T3)values[2]!, (T4)values[3]!));
+        }
 
         return Validation<TResult, E>.Invalid(errors);
     }
@@ -204,7 +209,10 @@ public static class ValidationExtensions
         {
             ArgumentNullException.ThrowIfNull(action);
 
-            if (validation is Validation<T, E>.Success success) action(success.Value);
+            if (validation is Validation<T, E>.Success success)
+            {
+                action(success.Value);
+            }
 
             return validation;
         }
@@ -217,7 +225,10 @@ public static class ValidationExtensions
         {
             ArgumentNullException.ThrowIfNull(action);
 
-            if (validation is Validation<T, E>.Failure failure) action(failure.Errors);
+            if (validation is Validation<T, E>.Failure failure)
+            {
+                action(failure.Errors);
+            }
 
             return validation;
         }

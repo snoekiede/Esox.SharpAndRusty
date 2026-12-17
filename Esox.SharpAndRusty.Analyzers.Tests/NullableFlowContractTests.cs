@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using Esox.SharpAndRusty.Types;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;

@@ -316,7 +316,10 @@ public class TryExtensionsTests
 
         // Assert
         Assert.True(result.IsSome());
-        if (result is Option<string>.Some some) Assert.Equal("Hello", some.Value);
+        if (result is Option<string>.Some some)
+        {
+            Assert.Equal("Hello", some.Value);
+        }
     }
 
     [Fact]
@@ -360,7 +363,10 @@ public class TryExtensionsTests
 
         // Assert
         Assert.True(result.IsSome());
-        if (result is Option<TestUser>.Some some) Assert.Equal("Alice", some.Value.Name);
+        if (result is Option<TestUser>.Some some)
+        {
+            Assert.Equal("Alice", some.Value.Name);
+        }
     }
 
     [Fact]
@@ -390,7 +396,10 @@ public class TryExtensionsTests
 
         // Assert
         Assert.True(result.IsSome());
-        if (result is Option<string>.Some some) Assert.Equal("Hello", some.Value);
+        if (result is Option<string>.Some some)
+        {
+            Assert.Equal("Hello", some.Value);
+        }
     }
 
     [Fact]
@@ -424,27 +433,92 @@ public class TryExtensionsTests
     [Fact]
     public async Task TryOptionAsync_WithNullFunction_ThrowsArgumentNullException()
     {
-        // Arrange, Act & Assert
-        await Assert.ThrowsAsync<ArgumentNullException>(async () =>
-            await TryExtensions.TryOptionAsync<string>(null!));
+        var original = await Assert.ThrowsAsync<ArgumentNullException>(() =>
+            TryExtensions.TryOptionAsync<string>(null!));
+        var tokenAware = await Assert.ThrowsAsync<ArgumentNullException>(() =>
+            TryExtensions.TryOptionAsync<string>((Func<CancellationToken, Task<string?>>)null!, default));
+        Assert.Equal("asyncFunc", original.ParamName);
+        Assert.Equal("asyncFunc", tokenAware.ParamName);
     }
 
     [Fact]
-    public async Task TryOptionAsync_WithCancellation_ReturnsNone()
+    public async Task TryOptionAsync_WithCancellation_ThrowsBeforeInvokingFunction()
     {
-        // Arrange
-        var cts = new CancellationTokenSource();
+        using var cts = new CancellationTokenSource();
         await cts.CancelAsync();
+        var called = false;
 
-        // Act
-        var result = await TryExtensions.TryOptionAsync(async () =>
+        var exception = await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            TryExtensions.TryOptionAsync(() => { called = true; return Task.FromResult<string?>("Hello"); }, cts.Token));
+
+        Assert.Equal(cts.Token, exception.CancellationToken);
+        Assert.False(called);
+    }
+
+    [Fact]
+    public async Task TryOptionAsync_WhenFunctionCancels_PropagatesCancellation()
+    {
+        var exception = new OperationCanceledException("operation canceled");
+        var actual = await Assert.ThrowsAsync<OperationCanceledException>(() =>
+            TryExtensions.TryOptionAsync<string>(() => Task.FromException<string?>(exception)));
+        var synchronous = await Assert.ThrowsAsync<OperationCanceledException>(() =>
+            TryExtensions.TryOptionAsync<string>(() => throw exception));
+        Assert.Same(exception, actual);
+        Assert.Same(exception, synchronous);
+    }
+
+    [Fact]
+    public async Task TryOptionAsync_TokenAwareFunction_WithPreCanceledToken_IsNotInvoked()
+    {
+        using var cts = new CancellationTokenSource();
+        await cts.CancelAsync();
+        var called = false;
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            TryExtensions.TryOptionAsync<string>(_ => { called = true; return Task.FromResult<string?>("value"); }, cts.Token));
+        Assert.False(called);
+    }
+
+    [Fact]
+    public async Task TryOptionAsync_TokenAwareFunction_IgnoringCancellation_CanSucceed()
+    {
+        using var cts = new CancellationTokenSource();
+        var result = await TryExtensions.TryOptionAsync<string>(_ =>
         {
-            await Task.Delay(1000, cts.Token);
-            return "Hello";
+            cts.Cancel();
+            return Task.FromResult<string?>("value");
+        }, cts.Token);
+        Assert.Equal("value", Assert.IsType<Option<string>.Some>(result).Value);
+    }
+
+    [Fact]
+    public async Task TryOptionAsync_TokenAwareFunction_ObservesCancellationInProgress()
+    {
+        using var cts = new CancellationTokenSource();
+        var started = new TaskCompletionSource<CancellationToken>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var pending = TryExtensions.TryOptionAsync<string>(async token =>
+        {
+            started.SetResult(token);
+            await Task.Delay(Timeout.InfiniteTimeSpan, token);
+            return "unreachable";
         }, cts.Token);
 
-        // Assert
-        Assert.True(result.IsNone());
+        Assert.Equal(cts.Token, await started.Task);
+        Assert.False(pending.IsCompleted);
+        await cts.CancelAsync();
+        var exception = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => pending);
+        Assert.Equal(cts.Token, exception.CancellationToken);
+    }
+
+    [Fact]
+    public async Task TryOptionAsync_TokenAwareFunction_HandlesValuesAndNonCancellationExceptions()
+    {
+        var some = await TryExtensions.TryOptionAsync<string>(_ => Task.FromResult<string?>("value"), default);
+        var none = await TryExtensions.TryOptionAsync<string>(_ => Task.FromResult<string?>(null), default);
+        var fault = await TryExtensions.TryOptionAsync<string>(_ => Task.FromException<string?>(new FormatException()), default);
+
+        Assert.Equal("value", Assert.IsType<Option<string>.Some>(some).Value);
+        Assert.IsType<Option<string>.None>(none);
+        Assert.IsType<Option<string>.None>(fault);
     }
 
 
@@ -518,7 +592,10 @@ public class TryExtensionsTests
 
         // Assert
         Assert.True(result.IsSome());
-        if (result is Option<string>.Some some) Assert.Equal("Bob is 25 years old", some.Value);
+        if (result is Option<string>.Some some)
+        {
+            Assert.Equal("Bob is 25 years old", some.Value);
+        }
     }
 
 

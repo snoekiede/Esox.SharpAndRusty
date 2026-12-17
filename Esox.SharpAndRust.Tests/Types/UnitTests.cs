@@ -170,7 +170,10 @@ public class UnitTests
         var unit2 = default(Unit);
 
         // Act & Assert - If objects are equal, hash codes must be equal
-        if (unit1.Equals(unit2)) Assert.Equal(unit1.GetHashCode(), unit2.GetHashCode());
+        if (unit1.Equals(unit2))
+        {
+            Assert.Equal(unit1.GetHashCode(), unit2.GetHashCode());
+        }
     }
 
 
@@ -275,7 +278,7 @@ public class UnitTests
         var result2 = Result<Unit, string>.Ok(Unit.Value);
 
         // Act
-        var combined = from _ in result1
+        Result<Unit, string> combined = from _ in result1
             from __ in result2
             select Unit.Value;
 
@@ -291,7 +294,7 @@ public class UnitTests
         var result2 = Result<Unit, string>.Err("Error");
 
         // Act
-        var combined = from _ in result1
+        Result<Unit, string> combined = from _ in result1
             from __ in result2
             select Unit.Value;
 
@@ -309,7 +312,9 @@ public class UnitTests
         Result<Unit, string> ValidateInput(string input)
         {
             if (string.IsNullOrEmpty(input))
+            {
                 return Result<Unit, string>.Err("Input cannot be empty");
+            }
 
             return Result<Unit, string>.Ok(Unit.Value);
         }

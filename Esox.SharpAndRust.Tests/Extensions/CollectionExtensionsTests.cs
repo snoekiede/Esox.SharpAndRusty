@@ -21,7 +21,10 @@ public class CollectionExtensionsTests
 
         // Assert
         Assert.True(result.IsSome());
-        if (result is Option<IEnumerable<int>>.Some some) Assert.Equal([1, 2, 3], some.Value);
+        if (result is Option<IEnumerable<int>>.Some some)
+        {
+            Assert.Equal([1, 2, 3], some.Value);
+        }
     }
 
     [Fact]
@@ -53,7 +56,10 @@ public class CollectionExtensionsTests
 
         // Assert
         Assert.True(result.IsSome());
-        if (result is Option<IEnumerable<int>>.Some some) Assert.Empty(some.Value);
+        if (result is Option<IEnumerable<int>>.Some some)
+        {
+            Assert.Empty(some.Value);
+        }
     }
 
     [Fact]
@@ -73,7 +79,9 @@ public class CollectionExtensionsTests
         // Assert
         Assert.True(result.IsSome());
         if (result is Option<IEnumerable<string>>.Some some)
+        {
             Assert.Equal(["first", "second", "third"], some.Value);
+        }
     }
 
 
@@ -91,7 +99,10 @@ public class CollectionExtensionsTests
 
         // Assert
         Assert.True(result.IsSome());
-        if (result is Option<IEnumerable<int>>.Some some) Assert.Equal([1, 2, 3], some.Value);
+        if (result is Option<IEnumerable<int>>.Some some)
+        {
+            Assert.Equal([1, 2, 3], some.Value);
+        }
     }
 
     [Fact]
@@ -121,7 +132,10 @@ public class CollectionExtensionsTests
 
         // Assert
         Assert.True(result.IsSome());
-        if (result is Option<IEnumerable<int>>.Some some) Assert.Empty(some.Value);
+        if (result is Option<IEnumerable<int>>.Some some)
+        {
+            Assert.Empty(some.Value);
+        }
     }
 
     [Fact]
@@ -231,7 +245,7 @@ public class CollectionExtensionsTests
         ];
 
         // Act
-        var (values, noneCount) = options.PartitionOptions();
+        (var values, var noneCount) = options.PartitionOptions();
 
         // Assert
         Assert.Equal(new[] { 1, 3, 5 }, values.ToArray());
@@ -250,7 +264,7 @@ public class CollectionExtensionsTests
         };
 
         // Act
-        var (values, noneCount) = options.PartitionOptions();
+        (var values, var noneCount) = options.PartitionOptions();
 
         // Assert
         Assert.Equal(new[] { 1, 2, 3 }, values);
@@ -269,7 +283,7 @@ public class CollectionExtensionsTests
         };
 
         // Act
-        var (values, noneCount) = options.PartitionOptions();
+        (var values, var noneCount) = options.PartitionOptions();
 
         // Assert
         Assert.Empty(values);
@@ -552,7 +566,7 @@ public class CollectionExtensionsTests
         };
 
         // Act
-        var (successes, failures) = results.PartitionResults();
+        (var successes, var failures) = results.PartitionResults();
 
         // Assert
         Assert.Equal(new[] { 1, 3, 5 }, successes);
@@ -571,7 +585,7 @@ public class CollectionExtensionsTests
         };
 
         // Act
-        var (successes, failures) = results.PartitionResults();
+        (var successes, var failures) = results.PartitionResults();
 
         // Assert
         Assert.Equal(new[] { 1, 2, 3 }, successes);
@@ -590,7 +604,7 @@ public class CollectionExtensionsTests
         };
 
         // Act
-        var (successes, failures) = results.PartitionResults();
+        (var successes, var failures) = results.PartitionResults();
 
         // Assert
         Assert.Empty(successes);
@@ -663,7 +677,7 @@ public class CollectionExtensionsTests
                 ? Result<int, string>.Ok(n)
                 : Result<int, string>.Err($"Invalid: {s}"));
 
-        var (successes, failures) = results.PartitionResults();
+        (var successes, var failures) = results.PartitionResults();
 
         // Assert
         Assert.Equal(new[] { 10, 20, 30 }, successes);
@@ -690,7 +704,10 @@ public class CollectionExtensionsTests
 
         // Assert
         Assert.True(result2.IsSome());
-        if (result2 is Option<IEnumerable<int>>.Some some) Assert.Equal([4, 16, 36], some.Value);
+        if (result2 is Option<IEnumerable<int>>.Some some)
+        {
+            Assert.Equal([4, 16, 36], some.Value);
+        }
     }
 
     [Fact]

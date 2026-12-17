@@ -190,23 +190,26 @@ public static class TryExtensions
     }
 
     /// <summary>
-    ///     Asynchronously executes a function and wraps any exceptions or null results into an <see cref="Option{T}" />.
+    ///     Asynchronously executes a function and wraps non-cancellation exceptions or null results into an <see cref="Option{T}" />.
     /// </summary>
     /// <typeparam name="T">The type of the value.</typeparam>
     /// <param name="asyncFunc">The async function to execute.</param>
-    /// <param name="cancellationToken">A cancellation token to observe while waiting for the task to complete.</param>
+    /// <param name="cancellationToken">A token checked before invoking the function; it is not passed to the function.</param>
     /// <returns>
     ///     A task that represents the asynchronous operation. The task result contains
     ///     an option with the return value of <paramref name="asyncFunc" /> if successful and non-null,
-    ///     or <c>None</c> if an exception was thrown or the result was null.
+    ///     or <c>None</c> if a non-cancellation exception was thrown or the result was null.
     /// </returns>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="asyncFunc" /> is null.</exception>
+    /// <exception cref="OperationCanceledException">Thrown when cancellation is requested before invocation or the function is canceled.</exception>
     /// <example>
     ///     <code>
-    /// var option = await OptionExtensions.TryAsync(async () =>
+    /// var option = await TryExtensions.TryOptionAsync(async () =>
     ///     await _db.Users.FirstOrDefaultAsync(u => u.Id == id));
     /// // Returns Option&lt;User&gt;
     /// </code>
     /// </example>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("API Design", "RS0027", Justification = "The token-aware overload requires an explicit token and a different delegate arity.")]
     public static async Task<Option<T>> TryOptionAsync<T>(
         Func<Task<T?>> asyncFunc,
         CancellationToken cancellationToken = default) where T : class
@@ -221,9 +224,31 @@ public static class TryExtensions
                 ? new Option<T>.Some(result)
                 : new Option<T>.None();
         }
-        catch
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception)
         {
             return new Option<T>.None();
         }
+    }
+
+    /// <summary>
+    ///     Asynchronously executes a cancellation-aware function and wraps non-cancellation exceptions or null results into an option.
+    /// </summary>
+    /// <typeparam name="T">The type of the value.</typeparam>
+    /// <param name="asyncFunc">The function to execute, receiving the cancellation token.</param>
+    /// <param name="cancellationToken">A token checked before invocation and passed to the function.</param>
+    /// <returns>An option containing the non-null result, or <c>None</c> for null or non-cancellation exceptions.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="asyncFunc" /> is null.</exception>
+    /// <exception cref="OperationCanceledException">Thrown when cancellation is requested before invocation or the function is canceled.</exception>
+    /// <remarks>Cancellation after invocation is cooperative and depends on the function observing the token.</remarks>
+    public static async Task<Option<T>> TryOptionAsync<T>(
+        Func<CancellationToken, Task<T?>> asyncFunc,
+        CancellationToken cancellationToken) where T : class
+    {
+        ArgumentNullException.ThrowIfNull(asyncFunc, nameof(asyncFunc));
+        return await TryOptionAsync(() => asyncFunc(cancellationToken), cancellationToken).ConfigureAwait(false);
     }
 }

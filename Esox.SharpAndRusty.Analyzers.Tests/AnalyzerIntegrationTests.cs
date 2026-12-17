@@ -1,4 +1,5 @@
 ﻿using System.Diagnostics;
+using System.IO.Compression;
 
 namespace Esox.SharpAndRusty.Analyzers.Tests;
 
@@ -102,7 +103,10 @@ public class AnalyzerIntegrationTests
 
         while (dir is not null)
         {
-            if (File.Exists(Path.Combine(dir.FullName, "Esox.SharpAndRusty.slnx"))) return dir.FullName;
+            if (File.Exists(Path.Combine(dir.FullName, "Esox.SharpAndRusty.slnx")))
+            {
+                return dir.FullName;
+            }
 
             dir = dir.Parent;
         }

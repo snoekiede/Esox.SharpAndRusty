@@ -10,7 +10,9 @@ internal static class UnionJson
     internal static (string Case, JsonElement Value, bool HasValue) Read(JsonElement root)
     {
         if (root.ValueKind != JsonValueKind.Object)
+        {
             throw new JsonException("Expected a union object.");
+        }
 
         string? kind = null;
         JsonElement value = default;
@@ -31,7 +33,11 @@ internal static class UnionJson
             }
         }
 
-        if (kind is null) throw new JsonException("A string 'case' property is required.");
+        if (kind is null)
+        {
+            throw new JsonException("A string 'case' property is required.");
+        }
+
         return (kind, value, hasValue);
     }
 
@@ -71,7 +77,7 @@ public sealed class ResultJsonConverter<T, E> : JsonConverter<Result<T, E>>
     public override Result<T, E> Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
         using var document = JsonDocument.ParseValue(ref reader);
-        var (kind, value, hasValue) = UnionJson.Read(document.RootElement);
+        (var kind, var value, var hasValue) = UnionJson.Read(document.RootElement);
         return (kind, hasValue) switch
         {
             ("ok", true) => Result<T, E>.Ok(UnionJson.ReadValue<T>(value, options)),
@@ -106,7 +112,7 @@ public sealed class ExtendedResultJsonConverter<T, TE> : JsonConverter<ExtendedR
     public override ExtendedResult<T, TE> Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
         using var document = JsonDocument.ParseValue(ref reader);
-        var (kind, value, hasValue) = UnionJson.Read(document.RootElement);
+        (var kind, var value, var hasValue) = UnionJson.Read(document.RootElement);
         return (kind, hasValue) switch
         {
             ("ok", true) => ExtendedResult<T, TE>.Ok(UnionJson.ReadValue<T>(value, options)),
@@ -143,7 +149,7 @@ public sealed class OptionJsonConverter<T> : JsonConverter<Option<T>>
     public override Option<T> Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
         using var document = JsonDocument.ParseValue(ref reader);
-        var (kind, value, hasValue) = UnionJson.Read(document.RootElement);
+        (var kind, var value, var hasValue) = UnionJson.Read(document.RootElement);
         return (kind, hasValue) switch
         {
             ("some", true) => new Option<T>.Some(UnionJson.ReadValue<T>(value, options)),
@@ -165,7 +171,11 @@ public sealed class OptionJsonConverter<T> : JsonConverter<Option<T>>
         {
             UnionJson.Start(writer, "none");
         }
-        else throw UnionJson.InvalidCase();
+        else
+        {
+            throw UnionJson.InvalidCase();
+        }
+
         writer.WriteEndObject();
     }
 }
@@ -177,7 +187,7 @@ public sealed class EitherJsonConverter<L, R> : JsonConverter<Either<L, R>>
     public override Either<L, R> Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
         using var document = JsonDocument.ParseValue(ref reader);
-        var (kind, value, hasValue) = UnionJson.Read(document.RootElement);
+        (var kind, var value, var hasValue) = UnionJson.Read(document.RootElement);
         return (kind, hasValue) switch
         {
             ("left", true) => new Either<L, R>.Left(UnionJson.ReadValue<L>(value, options)),
@@ -214,12 +224,23 @@ public sealed class ValidationJsonConverter<T, E> : JsonConverter<Validation<T, 
     public override Validation<T, E> Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
         using var document = JsonDocument.ParseValue(ref reader);
-        var (kind, value, hasValue) = UnionJson.Read(document.RootElement);
-        if (kind == "valid" && hasValue) return Validation<T, E>.Valid(UnionJson.ReadValue<T>(value, options));
-        if (kind != "invalid" || !hasValue || value.ValueKind != JsonValueKind.Array) throw UnionJson.InvalidCase();
-        var errors = new List<E>();
-        foreach (var item in value.EnumerateArray()) errors.Add(UnionJson.ReadValue<E>(item, options));
-        if (errors.Count == 0) throw new JsonException("A failed validation must contain at least one error.");
+        (var kind, var value, var hasValue) = UnionJson.Read(document.RootElement);
+        if (kind == "valid" && hasValue)
+        {
+            return Validation<T, E>.Valid(UnionJson.ReadValue<T>(value, options));
+        }
+
+        if (kind != "invalid" || !hasValue || value.ValueKind != JsonValueKind.Array)
+        {
+            throw UnionJson.InvalidCase();
+        }
+
+        var errors = value.EnumerateArray().Select(item => UnionJson.ReadValue<E>(item, options)).ToList();
+        if (errors.Count == 0)
+        {
+            throw new JsonException("A failed validation must contain at least one error.");
+        }
+
         return Validation<T, E>.Invalid(errors);
     }
 

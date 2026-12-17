@@ -20,7 +20,10 @@ public class AsyncOptionExtensionsTests
 
         // Assert
         Assert.True(result.IsSome());
-        if (result is Option<string>.Some some) Assert.Equal("42", some.Value);
+        if (result is Option<string>.Some some)
+        {
+            Assert.Equal("42", some.Value);
+        }
     }
 
     [Fact]
@@ -78,7 +81,10 @@ public class AsyncOptionExtensionsTests
 
         // Assert
         Assert.True(result.IsSome());
-        if (result is Option<string>.Some some) Assert.Equal("Large: 42", some.Value);
+        if (result is Option<string>.Some some)
+        {
+            Assert.Equal("Large: 42", some.Value);
+        }
     }
 
     [Fact]
@@ -136,7 +142,10 @@ public class AsyncOptionExtensionsTests
 
         // Assert
         Assert.True(result.IsSome());
-        if (result is Option<int>.Some some) Assert.Equal(42, some.Value);
+        if (result is Option<int>.Some some)
+        {
+            Assert.Equal(42, some.Value);
+        }
     }
 
     [Fact]
@@ -194,7 +203,10 @@ public class AsyncOptionExtensionsTests
         // Assert
         Assert.Equal(42, inspectedValue);
         Assert.True(result.IsSome());
-        if (result is Option<int>.Some some) Assert.Equal(42, some.Value);
+        if (result is Option<int>.Some some)
+        {
+            Assert.Equal(42, some.Value);
+        }
     }
 
     [Fact]
@@ -468,7 +480,10 @@ public class AsyncOptionExtensionsTests
 
         // Assert
         Assert.True(result.IsSome());
-        if (result is Option<string>.Some some) Assert.Equal("User42", some.Value);
+        if (result is Option<string>.Some some)
+        {
+            Assert.Equal("User42", some.Value);
+        }
     }
 
     [Fact]

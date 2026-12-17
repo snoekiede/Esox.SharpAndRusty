@@ -68,8 +68,16 @@ public sealed record DbError(
             ? Error.New(Message, kind)
             : Error.FromException(Exception).WithContext(Message).WithKind(kind);
         error = error.WithMetadata("DbErrorKind", Kind.ToString()).WithMetadata("IsTransient", IsTransient);
-        if (SqlErrorNumber is { } number) error = error.WithMetadata("SqlErrorNumber", number);
-        if (ConstraintName is { } constraintName) error = error.WithMetadata("ConstraintName", constraintName);
+        if (SqlErrorNumber is { } number)
+        {
+            error = error.WithMetadata("SqlErrorNumber", number);
+        }
+
+        if (ConstraintName is { } constraintName)
+        {
+            error = error.WithMetadata("ConstraintName", constraintName);
+        }
+
         return error;
     }
 
@@ -83,24 +91,38 @@ public sealed record DbError(
         ArgumentNullException.ThrowIfNull(exception);
 
         if (exception is OperationCanceledException)
+        {
             return new DbError("Database operation was cancelled", DbErrorKind.Cancelled, exception);
+        }
 
         if (exception is TimeoutException)
+        {
             return new DbError(exception.Message, DbErrorKind.Timeout, exception, IsTransient: true);
+        }
 
         if (exception is DbUpdateConcurrencyException)
+        {
             return new DbError(
                 "Database concurrency conflict occurred",
                 DbErrorKind.ConcurrencyConflict,
                 exception,
                 IsTransient: true);
+        }
 
-        if (exception is DbUpdateException dbUpdateException) return FromDbUpdateException(dbUpdateException);
+        if (exception is DbUpdateException dbUpdateException)
+        {
+            return FromDbUpdateException(dbUpdateException);
+        }
 
-        if (exception is DbException dbException) return FromDbException(dbException, exception, DbErrorKind.UpdateFailure);
+        if (exception is DbException dbException)
+        {
+            return FromDbException(dbException, exception, DbErrorKind.UpdateFailure);
+        }
 
         if (exception is InvalidOperationException)
+        {
             return new DbError(exception.Message, DbErrorKind.QueryFailure, exception);
+        }
 
         return new DbError(exception.Message, DbErrorKind.Unknown, exception);
     }
@@ -108,15 +130,20 @@ public sealed record DbError(
     private static DbError FromDbUpdateException(DbUpdateException exception)
     {
         for (var inner = exception.InnerException; inner is not null; inner = inner.InnerException)
-            if (inner is DbException dbException) return FromDbException(dbException, exception, DbErrorKind.UpdateFailure);
+            if (inner is DbException dbException)
+            {
+                return FromDbException(dbException, exception, DbErrorKind.UpdateFailure);
+            }
 
         if (LooksLikeConstraintViolation(exception.Message) ||
             LooksLikeConstraintViolation(exception.InnerException?.Message))
+        {
             return new DbError(
                 exception.Message,
                 DbErrorKind.ConstraintViolation,
                 exception,
                 ConstraintName: TryExtractConstraintName(exception.InnerException?.Message) ?? TryExtractConstraintName(exception.Message));
+        }
 
         return new DbError(exception.Message, DbErrorKind.UpdateFailure, exception);
     }
@@ -144,7 +171,10 @@ public sealed record DbError(
 
     private static bool LooksLikeConstraintViolation(string? message)
     {
-        if (string.IsNullOrWhiteSpace(message)) return false;
+        if (string.IsNullOrWhiteSpace(message))
+        {
+            return false;
+        }
 
         return message.Contains("constraint", StringComparison.OrdinalIgnoreCase)
                || message.Contains("unique", StringComparison.OrdinalIgnoreCase)
@@ -155,7 +185,10 @@ public sealed record DbError(
 
     private static string? TryExtractConstraintName(string? message)
     {
-        if (string.IsNullOrWhiteSpace(message)) return null;
+        if (string.IsNullOrWhiteSpace(message))
+        {
+            return null;
+        }
 
         const string marker = "constraint '";
         var markerIndex = message.IndexOf(marker, StringComparison.OrdinalIgnoreCase);
@@ -165,11 +198,17 @@ public sealed record DbError(
             markerIndex = message.IndexOf("constraint \"", StringComparison.OrdinalIgnoreCase);
             quote = '"';
         }
-        if (markerIndex < 0) return null;
+        if (markerIndex < 0)
+        {
+            return null;
+        }
 
         var start = markerIndex + marker.Length;
         var end = message.IndexOf(quote, start);
-        if (end <= start) return null;
+        if (end <= start)
+        {
+            return null;
+        }
 
         return message[start..end];
     }
