@@ -26,7 +26,7 @@ namespace Esox.SharpAndRusty.Samples.Basics.Repositories
             }
             else
             {
-                return Error.New("User already exists.");
+                return Result<Unit, Error>.Err(Error.New("User already exists."));
             }
         }
 
@@ -35,11 +35,11 @@ namespace Esox.SharpAndRusty.Samples.Basics.Repositories
             var user = _users.FirstOrDefault(x => x.Name == name);
             if (user != null)
             {
-                return user;
+                return Result<User, Error>.Ok(user);
             }
             else
             {
-                return Error.New("User not found.");
+                return Result<User, Error>.Err(Error.New("User not found."));
             }
         }
 
@@ -48,11 +48,11 @@ namespace Esox.SharpAndRusty.Samples.Basics.Repositories
             var user = _users.FirstOrDefault(x => x.Id == id);
             if (user != null)
             {
-                return user;
+                return Result<User, Error>.Ok(user);
             }
             else
             {
-                return Error.New("User not found.");
+                return Result<User, Error>.Err(Error.New("User not found."));
             }
         }
 

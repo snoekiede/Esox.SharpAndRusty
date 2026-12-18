@@ -19,6 +19,9 @@ public void Process()
 {
     GetValue(); // Warning ESOX1001
 }
+
+public void ProcessExpression() => GetValue(); // Warning ESOX1001
+Action process = () => GetValue(); // Warning ESOX1001
 ```
 
 **✅ Good:**
@@ -92,11 +95,11 @@ Disabled by default, this rule warns on the library's `Unwrap()` and `Expect()` 
 
 ### Awaited results
 
-ESOX1001 and ESOX1002 also apply when an awaited expression produces a result or option and its value is ignored. This includes tasks, value tasks, variables, properties, custom awaitables and `.ConfigureAwait(...)`. Assigned, returned, handled and explicitly discarded values are treated as used.
+ESOX1001 and ESOX1002 also apply when an awaited expression produces a result or option and its value is ignored. This includes tasks, value tasks, variables, properties, custom awaitables and `.ConfigureAwait(...)`. Expression-bodied void methods and local functions, `Action` lambdas, and async expression bodies that discard an awaited value are also checked. Assigned, returned, handled and explicitly discarded values are treated as used.
 
 ### IDE code fixes
 
-For ESOX1001 and ESOX1002, the IDE can explicitly discard the value or scaffold a `Match` call. The scaffold throws `NotImplementedException` in each branch: replace both placeholders with appropriate handling. The discard fix is not offered when `_` refers to an existing symbol. Both fixes retain an `await` and evaluate the original expression once.
+For ESOX1001 and ESOX1002 on expression statements, the IDE can explicitly discard the value or scaffold a `Match` call. The scaffold throws `NotImplementedException` in each branch: replace both placeholders with appropriate handling. The discard fix is not offered when `_` refers to an existing symbol. Both fixes retain an `await` and evaluate the original expression once. Fixes are not currently offered for expression-bodied methods or lambdas; convert them to a block to handle or explicitly discard the result.
 
 ## Installation
 

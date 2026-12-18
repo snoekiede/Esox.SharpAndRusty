@@ -16,7 +16,7 @@ A production-focused C# library that brings Rust-inspired patterns to .NET, incl
 - ✅ **Either and Collection Helpers**: `Either<L,R>`, plus `Traverse`, `Sequence`, `SequenceAll`, and `Partition` for working with collections of results
 - ✅ **Pattern Matching**: Use the `Match` method for elegant success/failure handling
 - ✅ **Full Equality Support**: Implements `IEquatable<T>` with proper `==`, `!=`, and `GetHashCode()`
-- ✅ **Implicit Conversions**: Concise result and option creation with `Result<int, string> r = 42;` and `Option<int> o = 42;`
+- ✅ **Explicit Result Factories**: Use `Result<T, E>.Ok(value)` and `Result<T, E>.Err(error)` to make intent clear
 - ✅ **Safe Value Extraction**: `ValueOption`, `ErrorOption`, `TryGetValue`, `UnwrapOr`, `UnwrapOrElse`, `Expect`, and `Contains` methods
 - ✅ **Out-Free Parsing**: `"123".TryParse<int>()` and delegate-based `TryParse` helpers that return `Result<T, Error>`
 - ✅ **Exception Handling Helpers**: Built-in `Try` and `TryAsync` for wrapping exception-prone operations in both `Result<T,E>` and `ExtendedResult<T,TE>`
@@ -134,9 +134,9 @@ var success = Result<int, string>.Ok(42);
 // Create a failed result (explicit)
 var failure = Result<int, string>.Err("Something went wrong");
 
-// Or use implicit conversions for concise syntax
-Result<int, string> quick = 42;                    // Ok(42)
-Result<int, string> quickErr = "Something went wrong"; // Err("Something went wrong")
+// Explicit factories also distinguish branches when both types are the same
+var sameTypeSuccess = Result<string, string>.Ok("Success");
+var sameTypeFailure = Result<string, string>.Err("Failure");
 
 // Pattern match to handle both cases
 var message = success.Match(
@@ -1019,11 +1019,7 @@ using Esox.SharpAndRusty.Types;
 var ok  = ExtendedResult<int, string>.Ok(42);
 var err = ExtendedResult<int, string>.Err("Something went wrong");
 
-// Implicit conversions — same ergonomics as Result<T, E>
-ExtendedResult<int, string> quick    = 42;                     // Ok(42)
-ExtendedResult<int, string> quickErr = "Something went wrong"; // Err(...)
-
-// Tip: when T and TE are the same type, use explicit Ok()/Err() to avoid CS0457
+// Explicit factories also work when T and TE are the same type
 var explicit1 = ExtendedResult<string, string>.Ok("hello");
 var explicit2 = ExtendedResult<string, string>.Err("oops");
 ```
@@ -1235,7 +1231,7 @@ var validValues = options
 #### Implicit Conversions
 - `implicit operator Result<T, E>(T value)` - Implicitly creates a successful result from a value
 - `implicit operator Result<T, E>(E error)` - Implicitly creates a failed result from an error
-- **Note**: When `T` and `E` are the same type, the compiler reports an ambiguous conversion. Use explicit `Ok()` / `Err()` in that case.
+- **Recommendation**: Prefer explicit `Ok()` / `Err()` factories to make the branch clear. The operators remain available, but when `T` and `E` are the same type the conversion is ambiguous; other overlapping types can also make implicit conversions unclear or ambiguous.
 
 #### Instance Methods
 - `R Match<R>(Func<T, R> success, Func<E, R> failure)` - Pattern match on the result, returning a value
