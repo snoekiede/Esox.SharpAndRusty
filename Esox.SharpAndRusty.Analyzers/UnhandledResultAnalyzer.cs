@@ -3,6 +3,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
+using Microsoft.CodeAnalysis.Operations;
 
 namespace Esox.SharpAndRusty.Analyzers;
 
@@ -149,7 +150,7 @@ public class UnhandledResultAnalyzer : DiagnosticAnalyzer
             return;
         }
 
-        if (IsResultUsed((ExpressionSyntax)SkipParentheses(invocation)))
+        if (IsResultUsed(context, (ExpressionSyntax)SkipParentheses(invocation)))
         {
             return;
         }
@@ -160,7 +161,7 @@ public class UnhandledResultAnalyzer : DiagnosticAnalyzer
     private void AnalyzeAwait(SyntaxNodeAnalysisContext context)
     {
         var expression = (AwaitExpressionSyntax)context.Node;
-        if (SkipParentheses(expression).Parent is not ExpressionStatementSyntax)
+        if (IsResultUsed(context, (ExpressionSyntax)SkipParentheses(expression)))
         {
             return;
         }
@@ -309,8 +310,14 @@ public class UnhandledResultAnalyzer : DiagnosticAnalyzer
         return $"{type.ContainingNamespace.ToDisplayString()}.{type.Name}";
     }
 
-    private bool IsResultUsed(ExpressionSyntax expression)
+    private static bool IsResultUsed(SyntaxNodeAnalysisContext context, ExpressionSyntax expression)
     {
+        var operation = context.SemanticModel.GetOperation(expression, context.CancellationToken);
+        if (operation?.Parent is IExpressionStatementOperation)
+        {
+            return false;
+        }
+
         var parent = expression.Parent;
 
         // Check various ways the result might be used

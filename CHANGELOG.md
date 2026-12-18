@@ -34,7 +34,7 @@ and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2
 - **Breaking (2.0):** `Result<T, E>.TryAsync` and `ExtendedResult<T, TE>.TryAsync` propagate `OperationCanceledException` instead of mapping it. New overloads accept a cancellation token checked before invocation; the token is not passed to the operation or observed after it starts.
 - **Breaking (2.0):** Result collection `SequenceAsync`, `TraverseAsync`, and `TraverseParallelAsync` preserve the original error type and value instead of converting errors to `Error`. The sequential methods now propagate cancellation as `OperationCanceledException` rather than returning an interrupted `Error`.
 - Corrected `TryGet` nullable annotations for `Result`, `ExtendedResult`, `Validation`, and `Either`. Explicit null payloads remain supported, so callers using nullable type arguments must check extracted values.
-- The analyzer recognizes ignored awaited results from tasks, value tasks, variables, properties, and custom awaitables; assignment or member access counts as use, not proof of handling.
+- The analyzer recognizes ignored results in expression-bodied void methods and local functions, `Action` lambdas, and ignored awaited results in async expression bodies, as well as awaited results from tasks, value tasks, variables, properties, and custom awaitables. Assignment or member access counts as use, not proof of handling.
 - CI audits dependencies, validates packaged analyzers and packages on every build, and publishes unsigned packages only via manual workflow dispatch on `main`.
 - Kept `Option<T>` as a reference-type record for compatibility with its existing `Some`/`None` patterns; it is not allocation-free and references to it can be null.
 

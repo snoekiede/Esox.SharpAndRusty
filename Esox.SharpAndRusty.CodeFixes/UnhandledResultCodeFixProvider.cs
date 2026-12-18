@@ -33,7 +33,7 @@ public sealed class UnhandledResultCodeFixProvider : CodeFixProvider
         var diagnostic = context.Diagnostics[0];
         var node = root.FindNode(diagnostic.Location.SourceSpan, getInnermostNodeForTie: true);
         var statement = node.FirstAncestorOrSelf<ExpressionStatementSyntax>();
-        if (statement is null)
+        if (statement is null || !IsDiagnosticForStatement(node, statement))
         {
             return;
         }
@@ -61,6 +61,32 @@ public sealed class UnhandledResultCodeFixProvider : CodeFixProvider
         context.RegisterCodeFix(CodeAction.Create("Scaffold Match handling", cancellation =>
             ReplaceAsync(context.Document, root, statement, CreateMatch(statement.Expression, type, model, statement.SpanStart), cancellation),
             "ScaffoldMatch"), diagnostic);
+    }
+
+    private static bool IsDiagnosticForStatement(SyntaxNode node, ExpressionStatementSyntax statement)
+    {
+        static ExpressionSyntax Unwrap(ExpressionSyntax expression)
+        {
+            while (expression is ParenthesizedExpressionSyntax parentheses)
+                expression = parentheses.Expression;
+            return expression;
+        }
+
+        var expression = Unwrap(statement.Expression);
+        if (expression == node)
+            return true;
+
+        if (expression is not AwaitExpressionSyntax awaitExpression)
+            return false;
+
+        var operand = Unwrap(awaitExpression.Expression);
+        if (operand == node)
+            return true;
+
+        return operand is InvocationExpressionSyntax
+            {
+                Expression: MemberAccessExpressionSyntax { Name.Identifier.ValueText: "ConfigureAwait" } member
+            } && Unwrap(member.Expression) == node;
     }
 
     private static ExpressionSyntax CreateMatch(ExpressionSyntax expression, INamedTypeSymbol type, SemanticModel model, int position)

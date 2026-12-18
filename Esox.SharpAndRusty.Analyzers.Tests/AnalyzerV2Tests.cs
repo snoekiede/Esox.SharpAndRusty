@@ -48,6 +48,122 @@ public class AnalyzerV2Tests
         Assert.Empty(await Analyze(document));
     }
 
+    [Theory]
+    [InlineData("Result<int,string>", "ESOX1001")]
+    [InlineData("ExtendedResult<int,string>", "ESOX1001")]
+    [InlineData("Validation<int,string>", "ESOX1001")]
+    [InlineData("Either<int,string>", "ESOX1001")]
+    [InlineData("Option<int>", "ESOX1002")]
+    public async Task VoidExpressionBodies_ReportDiscardedResults(string type, string diagnosticId)
+    {
+        var source = Prefix + $$"""
+                              using System.Collections.Generic;
+                              class C {
+                                {{type}} Get(int n) => throw new Exception();
+                                C() => Get(4);
+                                ~C() => Get(5);
+                                int Property { set => Get(value); }
+                                void Method() => Get(1);
+                                void Run() {
+                                  void Local() => Get(2);
+                                  Action action = () => Get(3);
+                                  Action<int> actionWithParameter = x => Get(x);
+                                  new List<int>().ForEach(x => Get(x));
+                                }
+                              }
+                              """;
+        var document = CreateDocument(source);
+        var compilation = (await document.Project.GetCompilationAsync())!;
+        Assert.Empty(compilation.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error));
+        var diagnostics = await Analyze(document);
+        var expectedPositions = new[]
+        {
+            source.IndexOf("Get(1)", StringComparison.Ordinal),
+            source.IndexOf("Get(2)", StringComparison.Ordinal),
+            source.IndexOf("Get(3)", StringComparison.Ordinal),
+            source.IndexOf("Get(4)", StringComparison.Ordinal),
+            source.IndexOf("Get(5)", StringComparison.Ordinal),
+            source.IndexOf("Get(value)", StringComparison.Ordinal),
+            source.IndexOf("Get(x)", StringComparison.Ordinal),
+            source.LastIndexOf("Get(x)", StringComparison.Ordinal)
+        };
+        Assert.Equal(expectedPositions.OrderBy(position => position), diagnostics.Select(d => d.Location.SourceSpan.Start).OrderBy(position => position));
+        Assert.All(diagnostics, diagnostic =>
+        {
+            Assert.Equal(diagnosticId, diagnostic.Id);
+            Assert.StartsWith("Get(", source.Substring(diagnostic.Location.SourceSpan.Start, diagnostic.Location.SourceSpan.Length));
+        });
+    }
+
+    [Fact]
+    public async Task ValueReturningExpressionBodies_AreUsed()
+    {
+        var source = Prefix + """
+                              using System.Linq.Expressions;
+                              class C {
+                                Result<int,string> Get() => Result<int,string>.Ok(1);
+                                Result<int,string> Method() => Get();
+                                Result<int,string> Property => Get();
+                                void Run() {
+                                  Result<int,string> Local() => Get();
+                                  Func<Result<int,string>> value = () => Get();
+                                  Expression<Func<Result<int,string>>> expression = () => Get();
+                                  _ = Get();
+                                }
+                              }
+                              """;
+        var document = CreateDocument(source);
+        Assert.Empty((await document.Project.GetCompilationAsync())!.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error));
+        Assert.Empty(await Analyze(document));
+    }
+
+    [Fact]
+    public async Task AsyncExpressionBodies_ReportOnlyDiscardedAwaitedResults()
+    {
+        var source = Prefix + """
+                              class C {
+                                Task<Result<int,string>> Get() => Task.FromResult(Result<int,string>.Ok(1));
+                                async Task Method() => await Get();
+                                async void Event() => await Get().ConfigureAwait(false);
+                                async Task<Result<int,string>> Returned() => await Get();
+                                void Run() {
+                                  Func<Task> ignored = async () => await Get();
+                                  Action action = async () => await Get();
+                                  Func<Task<Result<int,string>>> returned = async () => await Get();
+                                }
+                              }
+                              """;
+        var document = CreateDocument(source);
+        Assert.Empty((await document.Project.GetCompilationAsync())!.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error));
+        var diagnostics = await Analyze(document);
+        var expectedPositions = new[]
+        {
+            source.IndexOf("async Task Method() => await Get()", StringComparison.Ordinal) + "async Task Method() => await ".Length,
+            source.IndexOf("async void Event() => await Get()", StringComparison.Ordinal) + "async void Event() => await ".Length,
+            source.IndexOf("Func<Task> ignored = async () => await Get()", StringComparison.Ordinal) + "Func<Task> ignored = async () => await ".Length,
+            source.IndexOf("Action action = async () => await Get()", StringComparison.Ordinal) + "Action action = async () => await ".Length
+        };
+        Assert.Equal(expectedPositions.OrderBy(position => position), diagnostics.Select(d => d.Location.SourceSpan.Start).OrderBy(position => position));
+        Assert.All(diagnostics, diagnostic =>
+        {
+            Assert.Equal("ESOX1001", diagnostic.Id);
+            Assert.Equal("Get()", source.Substring(diagnostic.Location.SourceSpan.Start, diagnostic.Location.SourceSpan.Length));
+        });
+    }
+
+    [Theory]
+    [InlineData("new System.Collections.Generic.List<int>().ForEach(x => Get());")]
+    [InlineData("Action action; action = () => Get();")]
+    [InlineData("await Execute(async () => await GetAsync());")]
+    public async Task ExpressionBodyDiagnostic_DoesNotOfferFixForEnclosingStatement(string body)
+    {
+        var source = Prefix + "class C { Result<int,string> Get() => Result<int,string>.Ok(1); Task<Result<int,string>> GetAsync() => Task.FromResult(Get()); Task Execute(Func<Task> action) => action(); async Task Run() { " + body + " } }";
+        var document = CreateDocument(source);
+        Assert.Empty((await document.Project.GetCompilationAsync())!.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error));
+        var diagnostic = Assert.Single(await Analyze(document));
+        Assert.Empty(await GetActions(document, diagnostic));
+    }
+
     [Fact]
     public async Task StrictUnwrap_IsOptInAndTargetsLibraryMethods()
     {
