@@ -300,18 +300,93 @@ public class EntityFrameworkCoreExtensionsTests
         Assert.True(error.IsTransient);
     }
 
-    [Fact]
-    public async Task ExecuteSafeAsync_WhenQueryFails_ReturnsQueryFailure()
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public async Task ExecuteSafeAsync_InvalidOperationMapping_IsExplicitForEveryOverload(int overload)
     {
         await using var context = CreateContext();
+        using var cts = new CancellationTokenSource();
+        var exception = new InvalidOperationException("Configuration has not been initialized.");
+        Task<int> Fail() => Task.FromException<int>(exception);
 
-        var result = await context.ExecuteSafeAsync<int>(
-            (_, _) => throw new InvalidOperationException("The query could not be translated."));
+        Task<Result<int, DbError>> ExecuteDefault() => overload switch
+        {
+            0 => context.ExecuteSafeAsync<TestDbContext, int>(_ => Fail(), cts.Token),
+            1 => context.ExecuteSafeAsync<TestDbContext, int>((_, _) => Fail(), cts.Token),
+            2 => context.ExecuteSafeAsync<int>(_ => Fail(), cts.Token),
+            _ => context.ExecuteSafeAsync<int>((_, _) => Fail(), cts.Token)
+        };
+        Task<Result<int, DbError>> ExecuteConfigured(bool map) => overload switch
+        {
+            0 => context.ExecuteSafeAsync<TestDbContext, int>(_ => Fail(), cts.Token, map),
+            1 => context.ExecuteSafeAsync<TestDbContext, int>((_, _) => Fail(), cts.Token, map),
+            2 => context.ExecuteSafeAsync<int>(_ => Fail(), cts.Token, map),
+            _ => context.ExecuteSafeAsync<int>((_, _) => Fail(), cts.Token, map)
+        };
 
-        Assert.True(result.IsFailure);
+        Assert.Same(exception, await Assert.ThrowsAsync<InvalidOperationException>(ExecuteDefault));
+        Assert.Same(exception, await Assert.ThrowsAsync<InvalidOperationException>(() => ExecuteConfigured(false)));
+        var result = await ExecuteConfigured(true);
         Assert.True(result.TryGetError(out var error));
         Assert.Equal(DbErrorKind.QueryFailure, error.Kind);
+        Assert.Same(exception, error.Exception);
+
+        cts.Cancel();
+        var canceled = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => ExecuteConfigured(true));
+        Assert.Equal(cts.Token, canceled.CancellationToken);
     }
+
+    [Fact]
+    public async Task ExecuteSafeAsync_OptInPreservesCancellationAndOtherExceptions()
+    {
+        await using var context = CreateContext();
+        using var cts = new CancellationTokenSource();
+        var cancellation = new OperationCanceledException("cancelled by delegate");
+        var argumentError = new ArgumentException("bad argument");
+        var received = CancellationToken.None;
+
+        var propagated = await Assert.ThrowsAsync<OperationCanceledException>(() =>
+            context.ExecuteSafeAsync<TestDbContext, int>((_, ct) =>
+            {
+                received = ct;
+                throw cancellation;
+            }, cts.Token, true));
+        Assert.Same(cancellation, propagated);
+        Assert.Equal(cts.Token, received);
+        Assert.Same(argumentError, await Assert.ThrowsAsync<ArgumentException>(() =>
+            context.ExecuteSafeAsync<TestDbContext, int>(_ => Task.FromException<int>(argumentError), cts.Token, true)));
+    }
+
+    [Fact]
+    public async Task ExecuteSafeAsync_QueryTranslationFailure_PropagatesByDefaultAndCanBeMapped()
+    {
+        await using var connection = new SqliteConnection("Data Source=:memory:");
+        await connection.OpenAsync();
+        await using var context = CreateSqliteContext(connection);
+        await context.Database.EnsureCreatedAsync();
+
+        Task<int> Query(SqliteTestDbContext ctx, CancellationToken ct) =>
+            ctx.Users.CountAsync(user => IsSpecialEmail(user.Email), ct);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => context.ExecuteSafeAsync(Query));
+        var result = await context.ExecuteSafeAsync(Query, CancellationToken.None, mapInvalidOperationExceptions: true);
+        Assert.True(result.TryGetError(out var error));
+        Assert.Equal(DbErrorKind.QueryFailure, error.Kind);
+        Assert.IsType<InvalidOperationException>(error.Exception);
+    }
+
+    [Fact]
+    public async Task SaveChangesSafeAsync_InvalidOperationFromUserOverride_Propagates()
+    {
+        var exception = new InvalidOperationException("Invalid application state");
+        await using var context = new ThrowingSaveContext(exception);
+        Assert.Same(exception, await Assert.ThrowsAsync<InvalidOperationException>(() => context.SaveChangesSafeAsync()));
+    }
+
+    private static bool IsSpecialEmail(string email) => email.StartsWith("special", StringComparison.Ordinal);
 
     [Fact]
     public async Task SaveChangesSafeAsync_WhenSqliteConstraintFails_ReturnsConstraintViolation()
@@ -390,6 +465,12 @@ public class EntityFrameworkCoreExtensionsTests
     {
         public int TenantId { get; init; }
         public int Id { get; init; }
+    }
+
+    private sealed class ThrowingSaveContext(InvalidOperationException exception) : DbContext
+    {
+        public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default) =>
+            Task.FromException<int>(exception);
     }
 
     private sealed class SqliteTestDbContext(DbContextOptions<SqliteTestDbContext> options) : DbContext(options)
