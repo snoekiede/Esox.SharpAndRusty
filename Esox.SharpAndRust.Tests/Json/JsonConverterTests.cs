@@ -1,5 +1,7 @@
+using System.Collections.Immutable;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
 using Esox.SharpAndRusty.Json;
 using Esox.SharpAndRusty.Types;
 
@@ -32,8 +34,8 @@ public class JsonConverterTests
     public void Factory_RoundTripsExtendedResultAndConcreteCases()
     {
         var options = FactoryOptions();
-        ExtendedResult<int, string> success = ExtendedResult<int, string>.Ok(42);
-        ExtendedResult<int, string> failure = ExtendedResult<int, string>.Err("bad");
+        var success = ExtendedResult<int, string>.Ok(42);
+        var failure = ExtendedResult<int, string>.Err("bad");
         Assert.Equal("{\"case\":\"ok\",\"value\":42}", JsonSerializer.Serialize(success, options));
         Assert.Equal("{\"case\":\"err\",\"value\":\"bad\"}", JsonSerializer.Serialize(failure, options));
         Assert.Equal(success, JsonSerializer.Deserialize<ExtendedResult<int, string>>(JsonSerializer.Serialize(success, options), options));

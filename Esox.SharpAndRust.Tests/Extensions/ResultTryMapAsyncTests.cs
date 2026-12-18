@@ -108,6 +108,81 @@ public class ResultTryMapAsyncTests
         Assert.Equal("later failure", error);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TokenAwareMapper_ReceivesTokenAndCancelsInProgress(bool taskReceiver)
+    {
+        using var cts = new CancellationTokenSource();
+        var started = new TaskCompletionSource<CancellationToken>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var errorCalls = 0;
+        async Task<int> Mapper(int value, CancellationToken token)
+        {
+            started.SetResult(token);
+            await Task.Delay(Timeout.InfiniteTimeSpan, token);
+            return value;
+        }
+        string Convert(Exception _) { errorCalls++; return "mapped"; }
+        var input = Result<int, string>.Ok(42);
+        var pending = taskReceiver
+            ? Task.FromResult(input).TryMapAsync(Mapper, Convert, cts.Token)
+            : input.TryMapAsync(Mapper, Convert, cts.Token);
+
+        Assert.Equal(cts.Token, await started.Task);
+        Assert.False(pending.IsCompleted);
+        await cts.CancelAsync();
+        var exception = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => pending);
+        Assert.Equal(cts.Token, exception.CancellationToken);
+        Assert.Equal(0, errorCalls);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TokenAwareMapper_PreservesExistingMappingBehavior(bool taskReceiver)
+    {
+        using var cts = new CancellationTokenSource();
+        Task<Result<int, string>> MapToken(Result<int, string> input, Func<int, CancellationToken, Task<int>> mapper) =>
+            taskReceiver ? Task.FromResult(input).TryMapAsync(mapper, ex => ex.Message, cts.Token)
+                         : input.TryMapAsync(mapper, ex => ex.Message, cts.Token);
+        var success = await MapToken(Result<int, string>.Ok(21), (value, token) =>
+        {
+            Assert.Equal(cts.Token, token);
+            return Task.FromResult(value * 2);
+        });
+        var failure = await MapToken(Result<int, string>.Err("original"), (_, _) => throw new InvalidOperationException("unexpected"));
+        var fault = await MapToken(Result<int, string>.Ok(1), (_, _) => throw new FormatException("mapper failed"));
+        Assert.True(success.TryGetValue(out var value));
+        Assert.Equal(42, value);
+        Assert.True(failure.TryGetError(out var error));
+        Assert.Equal("original", error);
+        Assert.True(fault.TryGetError(out var mappedError));
+        Assert.Equal("mapper failed", mappedError);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => MapToken(default, (value, _) => Task.FromResult(value)));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TokenAwareMapper_ValidatesArgumentsAndPreCancellation(bool taskReceiver)
+    {
+        using var cts = new CancellationTokenSource();
+        await cts.CancelAsync();
+        var input = Result<int, string>.Ok(1);
+        var called = false;
+        Task<int> Mapper(int value, CancellationToken _) { called = true; return Task.FromResult(value); }
+        Task<Result<int, string>> MapToken(Func<int, CancellationToken, Task<int>> mapper, Func<Exception, string> errorMapper) =>
+            taskReceiver ? Task.FromResult(input).TryMapAsync(mapper, errorMapper, cts.Token)
+                         : input.TryMapAsync(mapper, errorMapper, cts.Token);
+
+        var nullMapper = await Assert.ThrowsAsync<ArgumentNullException>(() => MapToken(null!, _ => "error"));
+        var nullErrorMapper = await Assert.ThrowsAsync<ArgumentNullException>(() => MapToken(Mapper, null!));
+        Assert.Equal("asyncMapper", nullMapper.ParamName);
+        Assert.Equal("exceptionToErrorMapper", nullErrorMapper.ParamName);
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => MapToken(Mapper, _ => "error"));
+        Assert.False(called);
+    }
+
     [Fact]
     public async Task TaskReceiver_AwaitsInputBeforeCheckingCancellation()
     {

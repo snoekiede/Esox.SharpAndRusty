@@ -25,7 +25,11 @@ public abstract record ExtendedResult<T, TE>
     /// </summary>
     public virtual bool Equals(ExtendedResult<T, TE>? other)
     {
-        if (ReferenceEquals(this, other)) return true;
+        if (ReferenceEquals(this, other))
+        {
+            return true;
+        }
+
         return other is not null && (this, other) switch
         {
             (Success s1, Success s2) => EqualityComparer<T>.Default.Equals(s1.Value, s2.Value),
@@ -194,7 +198,11 @@ public abstract record ExtendedResult<T, TE>
     public ExtendedResult<T, TE> Inspect(Action<T> action)
     {
         ArgumentNullException.ThrowIfNull(action, nameof(action));
-        if (this is Success success) action(success.Value);
+        if (this is Success success)
+        {
+            action(success.Value);
+        }
+
         return this;
     }
 
@@ -208,7 +216,11 @@ public abstract record ExtendedResult<T, TE>
     public ExtendedResult<T, TE> InspectErr(Action<TE> action)
     {
         ArgumentNullException.ThrowIfNull(action, nameof(action));
-        if (this is Failure failure) action(failure.Error);
+        if (this is Failure failure)
+        {
+            action(failure.Error);
+        }
+
         return this;
     }
 
@@ -269,7 +281,7 @@ public abstract record ExtendedResult<T, TE>
         try
         {
             cancellationToken.ThrowIfCancellationRequested();
-            T value = await operation().ConfigureAwait(false);
+            var value = await operation().ConfigureAwait(false);
             return Ok(value);
         }
         catch (OperationCanceledException)
@@ -297,7 +309,7 @@ public abstract record ExtendedResult<T, TE>
 
         try
         {
-            T value = operation();
+            var value = operation();
             return Ok(value);
         }
         catch (Exception ex)

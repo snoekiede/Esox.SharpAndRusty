@@ -10,7 +10,7 @@ public class OptionExtensionsTests
     [Fact]
     public void NullDelegates_ThrowArgumentNullException_ForSomeAndNone()
     {
-        foreach (Option<int> option in new Option<int>[] { new Option<int>.Some(1), new Option<int>.None() })
+        foreach (var option in new Option<int>[] { new Option<int>.Some(1), new Option<int>.None() })
         {
             Assert.Throws<ArgumentNullException>(() => option.GetValueOrElse(null!));
             Assert.Throws<ArgumentNullException>(() => option.Map((Func<int, int>)null!));
@@ -792,7 +792,10 @@ public class OptionExtensionsTests
 
         // Assert
         Assert.True(result.IsSome());
-        if (result is Option<string>.Some some) Assert.Equal("Valid age: 25", some.Value);
+        if (result is Option<string>.Some some)
+        {
+            Assert.Equal("Valid age: 25", some.Value);
+        }
     }
 
     [Fact]
@@ -853,7 +856,10 @@ public class OptionExtensionsTests
 
         // Assert
         Assert.True(result.IsSome());
-        if (result is Option<int>.Some some) Assert.Equal(42, some.Value);
+        if (result is Option<int>.Some some)
+        {
+            Assert.Equal(42, some.Value);
+        }
     }
 
     [Fact]
@@ -900,7 +906,10 @@ public class OptionExtensionsTests
 
         // Assert
         Assert.True(result.IsSome());
-        if (result is Option<string>.Some some) Assert.Equal("hello", some.Value);
+        if (result is Option<string>.Some some)
+        {
+            Assert.Equal("hello", some.Value);
+        }
     }
 
     [Fact]
@@ -917,7 +926,10 @@ public class OptionExtensionsTests
 
         // Assert
         Assert.True(result.IsSome());
-        if (result is Option<int>.Some some) Assert.Equal(50, some.Value);
+        if (result is Option<int>.Some some)
+        {
+            Assert.Equal(50, some.Value);
+        }
     }
 
     [Fact]
@@ -964,7 +976,10 @@ public class OptionExtensionsTests
 
         // Assert
         Assert.True(validAge.IsSome());
-        if (validAge is Option<int>.Some some) Assert.Equal(25, some.Value);
+        if (validAge is Option<int>.Some some)
+        {
+            Assert.Equal(25, some.Value);
+        }
     }
 
     [Fact]
@@ -978,7 +993,10 @@ public class OptionExtensionsTests
 
         // Assert
         Assert.True(validEmail.IsSome());
-        if (validEmail is Option<string>.Some some) Assert.Equal("test@example.com", some.Value);
+        if (validEmail is Option<string>.Some some)
+        {
+            Assert.Equal("test@example.com", some.Value);
+        }
     }
 
     [Fact]
@@ -996,7 +1014,10 @@ public class OptionExtensionsTests
 
         // Assert
         Assert.True(result.IsSome());
-        if (result is Option<string>.Some some) Assert.Equal("Value: 20", some.Value);
+        if (result is Option<string>.Some some)
+        {
+            Assert.Equal("Value: 20", some.Value);
+        }
     }
 
     [Fact]
@@ -1023,7 +1044,10 @@ public class OptionExtensionsTests
 
         // Assert
         Assert.True(result.IsSome());
-        if (result is Option<int>.Some some) Assert.Equal(42, some.Value);
+        if (result is Option<int>.Some some)
+        {
+            Assert.Equal(42, some.Value);
+        }
     }
 
     [Fact]

@@ -1,3 +1,5 @@
+using System.ComponentModel;
+using System.Reflection;
 using Esox.SharpAndRusty.Extensions;
 using Esox.SharpAndRusty.Types;
 
@@ -543,7 +545,10 @@ public class PatternMatchingHelpersTests
 
         // Assert
         Assert.True(option.IsSome());
-        if (option is Option<int>.Some some) Assert.Equal(42, some.Value);
+        if (option is Option<int>.Some some)
+        {
+            Assert.Equal(42, some.Value);
+        }
     }
 
     [Fact]

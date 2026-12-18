@@ -33,10 +33,10 @@ public sealed class ErrorJsonConverter : JsonConverter<Error>
         _includeStackTrace = includeStackTrace;
         _byName = new Dictionary<string, JsonTypeInfo>(StringComparer.Ordinal);
         _byType = new Dictionary<Type, string>();
-        var context = ErrorMetadataJsonContext.Default;
-        foreach (var type in new[] { typeof(string), typeof(bool), typeof(byte), typeof(sbyte), typeof(short), typeof(ushort), typeof(int), typeof(uint), typeof(long), typeof(ulong), typeof(float), typeof(double), typeof(decimal), typeof(char), typeof(DateTime), typeof(DateTimeOffset), typeof(TimeSpan), typeof(Guid) })
+        ErrorMetadataJsonContext context = ErrorMetadataJsonContext.Default;
+        foreach (Type type in new[] { typeof(string), typeof(bool), typeof(byte), typeof(sbyte), typeof(short), typeof(ushort), typeof(int), typeof(uint), typeof(long), typeof(ulong), typeof(float), typeof(double), typeof(decimal), typeof(char), typeof(DateTime), typeof(DateTimeOffset), typeof(TimeSpan), typeof(Guid) })
             Add(type.FullName!, context.GetTypeInfo(type)!);
-        foreach (var pair in metadataTypes) Add(pair.Key, pair.Value);
+        foreach (KeyValuePair<string, JsonTypeInfo> pair in metadataTypes) Add(pair.Key, pair.Value);
     }
 
     private void Add(string name, JsonTypeInfo typeInfo)
@@ -44,7 +44,10 @@ public sealed class ErrorJsonConverter : JsonConverter<Error>
         ArgumentException.ThrowIfNullOrEmpty(name);
         ArgumentNullException.ThrowIfNull(typeInfo);
         if (_byName.ContainsKey(name) || _byType.ContainsKey(typeInfo.Type))
+        {
             throw new ArgumentException($"Duplicate metadata type registration: '{name}'.", nameof(typeInfo));
+        }
+
         _byName.Add(name, typeInfo);
         _byType.Add(typeInfo.Type, name);
     }
@@ -52,28 +55,36 @@ public sealed class ErrorJsonConverter : JsonConverter<Error>
     /// <inheritdoc />
     public override Error Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
-        using var document = JsonDocument.ParseValue(ref reader);
+        using JsonDocument document = JsonDocument.ParseValue(ref reader);
         return ReadError(document.RootElement);
     }
 
     private Error ReadError(JsonElement root)
     {
-        if (root.ValueKind != JsonValueKind.Object) throw new JsonException("Expected an error object.");
+        if (root.ValueKind != JsonValueKind.Object)
+        {
+            throw new JsonException("Expected an error object.");
+        }
+
         string? message = null;
         ErrorKind? kind = null;
         Error? source = null;
         string? stackTrace = null;
         ImmutableDictionary<string, object>? metadata = null;
-        var seen = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var property in root.EnumerateObject())
+        HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (JsonProperty property in root.EnumerateObject())
         {
-            if (!seen.Add(property.Name)) throw new JsonException($"Duplicate error property '{property.Name}'.");
+            if (!seen.Add(property.Name))
+            {
+                throw new JsonException($"Duplicate error property '{property.Name}'.");
+            }
+
             switch (property.Name)
             {
                 case "message" when property.Value.ValueKind == JsonValueKind.String:
                     message = property.Value.GetString();
                     break;
-                case "kind" when property.Value.ValueKind == JsonValueKind.Number && property.Value.TryGetInt32(out var number)
+                case "kind" when property.Value.ValueKind == JsonValueKind.Number && property.Value.TryGetInt32(out int number)
                                  && Enum.IsDefined(typeof(ErrorKind), number):
                     kind = (ErrorKind)number;
                     break;
@@ -93,23 +104,41 @@ public sealed class ErrorJsonConverter : JsonConverter<Error>
                 default: throw new JsonException($"Unexpected or invalid error property '{property.Name}'.");
             }
         }
-        if (message is null || kind is null) throw new JsonException("An error requires a message and kind.");
+        if (message is null || kind is null)
+        {
+            throw new JsonException("An error requires a message and kind.");
+        }
+
         return new Error(message, kind.Value, source, stackTrace, metadata);
     }
 
     private ImmutableDictionary<string, object> ReadMetadata(JsonElement root)
     {
-        if (root.ValueKind != JsonValueKind.Object) throw new JsonException("Metadata must be an object.");
-        var builder = ImmutableDictionary.CreateBuilder<string, object>(StringComparer.Ordinal);
-        foreach (var entry in root.EnumerateObject())
+        if (root.ValueKind != JsonValueKind.Object)
         {
-            if (builder.ContainsKey(entry.Name)) throw new JsonException($"Duplicate metadata key '{entry.Name}'.");
-            var (name, value, hasValue) = UnionJson.Read(entry.Value);
-            if (!hasValue || !_byName.TryGetValue(name, out var typeInfo))
+            throw new JsonException("Metadata must be an object.");
+        }
+
+        ImmutableDictionary<string, object>.Builder builder = ImmutableDictionary.CreateBuilder<string, object>(StringComparer.Ordinal);
+        foreach (JsonProperty entry in root.EnumerateObject())
+        {
+            if (builder.ContainsKey(entry.Name))
+            {
+                throw new JsonException($"Duplicate metadata key '{entry.Name}'.");
+            }
+
+            (string name, JsonElement value, bool hasValue) = UnionJson.Read(entry.Value);
+            if (!hasValue || !_byName.TryGetValue(name, out JsonTypeInfo? typeInfo))
+            {
                 throw new JsonException($"Unregistered or invalid metadata type '{name}'.");
-            var deserialized = value.Deserialize(typeInfo) ?? throw new JsonException("Metadata values cannot be null.");
+            }
+
+            object deserialized = value.Deserialize(typeInfo) ?? throw new JsonException("Metadata values cannot be null.");
             if (deserialized.GetType() != typeInfo.Type)
+            {
                 throw new JsonException($"Metadata value does not match registered type '{name}'.");
+            }
+
             builder.Add(entry.Name, deserialized);
         }
         return builder.ToImmutable();
@@ -120,21 +149,39 @@ public sealed class ErrorJsonConverter : JsonConverter<Error>
 
     private void WriteError(Utf8JsonWriter writer, Error error)
     {
-        if (!Enum.IsDefined(typeof(ErrorKind), error.Kind)) throw new JsonException($"Invalid error kind '{error.Kind}'.");
+        if (!Enum.IsDefined(typeof(ErrorKind), error.Kind))
+        {
+            throw new JsonException($"Invalid error kind '{error.Kind}'.");
+        }
+
         writer.WriteStartObject();
         writer.WriteString("message", error.Message);
         writer.WriteNumber("kind", (int)error.Kind);
         writer.WritePropertyName("source");
-        if (error.Source is null) writer.WriteNullValue();
-        else WriteError(writer, error.Source);
-        if (_includeStackTrace) writer.WriteString("stackTrace", error.StackTrace);
+        if (error.Source is null)
+        {
+            writer.WriteNullValue();
+        }
+        else
+        {
+            WriteError(writer, error.Source);
+        }
+
+        if (_includeStackTrace)
+        {
+            writer.WriteString("stackTrace", error.StackTrace);
+        }
+
         writer.WriteStartObject("metadata");
         if (error.Metadata is not null)
         {
-            foreach (var entry in error.Metadata)
+            foreach (KeyValuePair<string, object> entry in error.Metadata)
             {
-                if (!_byType.TryGetValue(entry.Value.GetType(), out var name))
+                if (!_byType.TryGetValue(entry.Value.GetType(), out string? name))
+                {
                     throw new JsonException($"Metadata type '{entry.Value.GetType()}' is not registered.");
+                }
+
                 writer.WritePropertyName(entry.Key);
                 UnionJson.Start(writer, name);
                 writer.WritePropertyName("value");

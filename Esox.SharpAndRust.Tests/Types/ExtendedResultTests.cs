@@ -884,7 +884,7 @@ public class ExtendedResultTests
     [Fact]
     public void Linq_Select_ProjectsValue()
     {
-        var query = from x in ExtendedResult<int, string>.Ok(10)
+        ExtendedResult<int, string> query = from x in ExtendedResult<int, string>.Ok(10)
             select x * 3;
         Assert.True(query.TryGetValue(out var value));
         Assert.Equal(30, value);
@@ -893,7 +893,7 @@ public class ExtendedResultTests
     [Fact]
     public void Linq_SelectMany_ChainsTwo_Ok()
     {
-        var query = from x in ExtendedResult<int, string>.Ok(10)
+        ExtendedResult<int, string> query = from x in ExtendedResult<int, string>.Ok(10)
             from y in ExtendedResult<int, string>.Ok(5)
             select x + y;
         Assert.True(query.TryGetValue(out var value));
@@ -903,7 +903,7 @@ public class ExtendedResultTests
     [Fact]
     public void Linq_SelectMany_PropagatesError()
     {
-        var query = from x in ExtendedResult<int, string>.Ok(10)
+        ExtendedResult<int, string> query = from x in ExtendedResult<int, string>.Ok(10)
             from y in ExtendedResult<int, string>.Err("bad")
             select x + y;
         Assert.True(query.TryGetError(out var error));
@@ -948,7 +948,7 @@ public class ExtendedResultTests
             ExtendedResult<int, string>.Ok(2),
             ExtendedResult<int, string>.Err("e2")
         };
-        var (successes, failures) = items.Partition();
+        (var successes, var failures) = items.Partition();
         Assert.Equal(new[] { 1, 2 }, successes);
         Assert.Equal(new[] { "e1", "e2" }, failures);
     }

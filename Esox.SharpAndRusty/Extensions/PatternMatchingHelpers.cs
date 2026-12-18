@@ -21,7 +21,10 @@ public static class PatternMatchingHelpers
         {
             ArgumentNullException.ThrowIfNull(action);
 
-            if (option is Option<T>.Some some) action(some.Value);
+            if (option is Option<T>.Some some)
+            {
+                action(some.Value);
+            }
 
             return option;
         }
@@ -36,7 +39,10 @@ public static class PatternMatchingHelpers
         {
             ArgumentNullException.ThrowIfNull(action);
 
-            if (option.IsNone()) action();
+            if (option.IsNone())
+            {
+                action();
+            }
 
             return option;
         }
@@ -76,7 +82,10 @@ public static class PatternMatchingHelpers
         /// <exception cref="Exception">Thrown when the option is <c>None</c>.</exception>
         public T GetOrThrow(Func<Exception> exceptionFactory)
         {
-            if (exceptionFactory is null) throw new ArgumentNullException(nameof(exceptionFactory));
+            if (exceptionFactory is null)
+            {
+                throw new ArgumentNullException(nameof(exceptionFactory));
+            }
 
             return option is Option<T>.Some some ? some.Value : throw exceptionFactory();
         }
@@ -98,7 +107,10 @@ public static class PatternMatchingHelpers
         {
             ArgumentNullException.ThrowIfNull(action, nameof(action));
 
-            if (result.TryGetValue(out var value)) action(value);
+            if (result.TryGetValue(out var value))
+            {
+                action(value);
+            }
 
             return result;
         }
@@ -116,7 +128,10 @@ public static class PatternMatchingHelpers
         {
             ArgumentNullException.ThrowIfNull(action, nameof(action));
 
-            if (result.TryGetError(out var error)) action(error);
+            if (result.TryGetError(out var error))
+            {
+                action(error);
+            }
 
             return result;
         }
@@ -139,8 +154,13 @@ public static class PatternMatchingHelpers
             ArgumentNullException.ThrowIfNull(onFailure, nameof(onFailure));
 
             if (result.TryGetValue(out var value))
+            {
                 onSuccess(value);
-            else if (result.TryGetError(out var error)) onFailure(error);
+            }
+            else if (result.TryGetError(out var error))
+            {
+                onFailure(error);
+            }
 
             return result;
         }
@@ -188,9 +208,15 @@ public static class PatternMatchingHelpers
             ArgumentNullException.ThrowIfNull(exceptionFactory, nameof(exceptionFactory));
             
 
-            if (result.TryGetValue(out var value)) return value;
+            if (result.TryGetValue(out var value))
+            {
+                return value;
+            }
 
-            if (result.TryGetError(out var error)) throw exceptionFactory(error);
+            if (result.TryGetError(out var error))
+            {
+                throw exceptionFactory(error);
+            }
 
             throw new InvalidOperationException("Result is in an invalid state.");
         }

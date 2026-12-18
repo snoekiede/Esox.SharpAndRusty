@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using Esox.SharpAndRusty.Extensions;
 using Esox.SharpAndRusty.Types;
 
@@ -24,7 +25,10 @@ public class CollectionExtensionsEnhancedTests
 
         // Assert
         Assert.True(result is Either<IEnumerable<int>, string>.Left);
-        if (result is Either<IEnumerable<int>, string>.Left left) Assert.Equal([1, 2, 3], left.Value);
+        if (result is Either<IEnumerable<int>, string>.Left left)
+        {
+            Assert.Equal([1, 2, 3], left.Value);
+        }
     }
 
     [Fact]
@@ -44,7 +48,10 @@ public class CollectionExtensionsEnhancedTests
 
         // Assert
         Assert.True(result is Either<IEnumerable<int>, string>.Right);
-        if (result is Either<IEnumerable<int>, string>.Right right) Assert.Equal("error1", right.Value);
+        if (result is Either<IEnumerable<int>, string>.Right right)
+        {
+            Assert.Equal("error1", right.Value);
+        }
     }
 
     [Fact]
@@ -58,7 +65,10 @@ public class CollectionExtensionsEnhancedTests
 
         // Assert
         Assert.True(result is Either<IEnumerable<int>, string>.Left);
-        if (result is Either<IEnumerable<int>, string>.Left left) Assert.Empty(left.Value);
+        if (result is Either<IEnumerable<int>, string>.Left left)
+        {
+            Assert.Empty(left.Value);
+        }
     }
 
     [Fact]
@@ -77,7 +87,10 @@ public class CollectionExtensionsEnhancedTests
 
         // Assert
         Assert.True(result is Either<string, IEnumerable<int>>.Right);
-        if (result is Either<string, IEnumerable<int>>.Right right) Assert.Equal([1, 2, 3], right.Value);
+        if (result is Either<string, IEnumerable<int>>.Right right)
+        {
+            Assert.Equal([1, 2, 3], right.Value);
+        }
     }
 
     [Fact]
@@ -97,7 +110,10 @@ public class CollectionExtensionsEnhancedTests
 
         // Assert
         Assert.True(result is Either<string, IEnumerable<int>>.Left);
-        if (result is Either<string, IEnumerable<int>>.Left left) Assert.Equal("error1", left.Value);
+        if (result is Either<string, IEnumerable<int>>.Left left)
+        {
+            Assert.Equal("error1", left.Value);
+        }
     }
 
     [Fact]
@@ -111,7 +127,10 @@ public class CollectionExtensionsEnhancedTests
 
         // Assert
         Assert.True(result is Either<string, IEnumerable<int>>.Right);
-        if (result is Either<string, IEnumerable<int>>.Right right) Assert.Empty(right.Value);
+        if (result is Either<string, IEnumerable<int>>.Right right)
+        {
+            Assert.Empty(right.Value);
+        }
     }
 
 
@@ -130,7 +149,10 @@ public class CollectionExtensionsEnhancedTests
 
         // Assert
         Assert.True(result is Either<IEnumerable<int>, string>.Left);
-        if (result is Either<IEnumerable<int>, string>.Left left) Assert.Equal([1, 2, 3], left.Value);
+        if (result is Either<IEnumerable<int>, string>.Left left)
+        {
+            Assert.Equal([1, 2, 3], left.Value);
+        }
     }
 
     [Fact]
@@ -148,7 +170,10 @@ public class CollectionExtensionsEnhancedTests
 
         // Assert
         Assert.True(result is Either<IEnumerable<int>, string>.Right);
-        if (result is Either<IEnumerable<int>, string>.Right right) Assert.Equal("Invalid: invalid", right.Value);
+        if (result is Either<IEnumerable<int>, string>.Right right)
+        {
+            Assert.Equal("Invalid: invalid", right.Value);
+        }
     }
 
     [Fact]
@@ -166,7 +191,10 @@ public class CollectionExtensionsEnhancedTests
 
         // Assert
         Assert.True(result is Either<IEnumerable<int>, string>.Left);
-        if (result is Either<IEnumerable<int>, string>.Left left) Assert.Empty(left.Value);
+        if (result is Either<IEnumerable<int>, string>.Left left)
+        {
+            Assert.Empty(left.Value);
+        }
     }
 
     [Fact]
@@ -184,7 +212,10 @@ public class CollectionExtensionsEnhancedTests
 
         // Assert
         Assert.True(result is Either<string, IEnumerable<int>>.Right);
-        if (result is Either<string, IEnumerable<int>>.Right right) Assert.Equal([1, 2, 3], right.Value);
+        if (result is Either<string, IEnumerable<int>>.Right right)
+        {
+            Assert.Equal([1, 2, 3], right.Value);
+        }
     }
 
     [Fact]
@@ -202,7 +233,10 @@ public class CollectionExtensionsEnhancedTests
 
         // Assert
         Assert.True(result is Either<string, IEnumerable<int>>.Left);
-        if (result is Either<string, IEnumerable<int>>.Left left) Assert.Equal("Invalid: invalid", left.Value);
+        if (result is Either<string, IEnumerable<int>>.Left left)
+        {
+            Assert.Equal("Invalid: invalid", left.Value);
+        }
     }
 
     [Fact]
@@ -220,7 +254,10 @@ public class CollectionExtensionsEnhancedTests
 
         // Assert
         Assert.True(result is Either<string, IEnumerable<int>>.Right);
-        if (result is Either<string, IEnumerable<int>>.Right right) Assert.Empty(right.Value);
+        if (result is Either<string, IEnumerable<int>>.Right right)
+        {
+            Assert.Empty(right.Value);
+        }
     }
 
 
@@ -239,7 +276,10 @@ public class CollectionExtensionsEnhancedTests
 
         // Assert
         Assert.True(result.IsSuccess);
-        if (result.TryGetValue(out var values)) Assert.Equal([1, 2, 3], values);
+        if (result.TryGetValue(out var values))
+        {
+            Assert.Equal([1, 2, 3], values);
+        }
     }
 
     [Fact]
@@ -280,7 +320,10 @@ public class CollectionExtensionsEnhancedTests
 
         // Assert
         Assert.True(result.IsSuccess);
-        if (result.TryGetValue(out var values)) Assert.Empty(values!);
+        if (result.TryGetValue(out var values))
+        {
+            Assert.Empty(values!);
+        }
     }
 
     [Fact]
@@ -320,7 +363,7 @@ public class CollectionExtensionsEnhancedTests
         };
 
         // Act
-        var (valid, invalid) = validations.PartitionValidations();
+        (var valid, var invalid) = validations.PartitionValidations();
 
         // Assert
         Assert.Equal(new[] { 1, 3 }, valid);
@@ -344,7 +387,7 @@ public class CollectionExtensionsEnhancedTests
         };
 
         // Act
-        var (valid, invalid) = validations.PartitionValidations();
+        (var valid, var invalid) = validations.PartitionValidations();
 
         // Assert
         Assert.Equal(new[] { 1, 2, 3 }, valid);
@@ -363,7 +406,7 @@ public class CollectionExtensionsEnhancedTests
         };
 
         // Act
-        var (valid, invalid) = validations.PartitionValidations();
+        (var valid, var invalid) = validations.PartitionValidations();
 
         // Assert
         Assert.Empty(valid);
@@ -377,7 +420,7 @@ public class CollectionExtensionsEnhancedTests
         var validations = Array.Empty<Validation<int, string>>();
 
         // Act
-        var (valid, invalid) = validations.PartitionValidations();
+        (var valid, var invalid) = validations.PartitionValidations();
 
         // Assert
         Assert.Empty(valid);
@@ -478,7 +521,10 @@ public class CollectionExtensionsEnhancedTests
 
         // Assert
         Assert.True(result is Option<int>.Some);
-        if (result is Option<int>.Some some) Assert.Equal(42, some.Value);
+        if (result is Option<int>.Some some)
+        {
+            Assert.Equal(42, some.Value);
+        }
     }
 
     [Fact]
@@ -547,7 +593,10 @@ public class CollectionExtensionsEnhancedTests
 
         // Assert
         Assert.True(result is Option<int>.Some);
-        if (result is Option<int>.Some some) Assert.Equal(42, some.Value);
+        if (result is Option<int>.Some some)
+        {
+            Assert.Equal(42, some.Value);
+        }
     }
 
     [Fact]
@@ -1104,7 +1153,7 @@ public class CollectionExtensionsEnhancedTests
         var results = files.Select(ProcessFile);
 
         // Act
-        var (successes, failures) = results.PartitionResults();
+        (var successes, var failures) = results.PartitionResults();
 
         // Assert
         Assert.Equal(3, successes.Count);
@@ -1132,7 +1181,10 @@ public class CollectionExtensionsEnhancedTests
 
         // Assert
         Assert.True(config.IsSuccess);
-        if (config.TryGetValue(out var value)) Assert.Equal("config.json", value); // Falls back to default config
+        if (config.TryGetValue(out var value))
+        {
+            Assert.Equal("config.json", value); // Falls back to default config
+        }
 
         // Helper method
         Result<string, string> LoadConfig(string source)

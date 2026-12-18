@@ -32,9 +32,11 @@ public static class ParseExtensions
             where T : IParsable<T>
         {
             if (input is null)
+            {
                 return Result<T, Error>.Err(
                     Error.New("Input cannot be null.", ErrorKind.InvalidInput)
                         .WithMetadata("targetType", typeof(T).Name));
+            }
 
             return T.TryParse(input, provider, out var value)
                 ? Result<T, Error>.Ok(value)
@@ -60,12 +62,17 @@ public static class ParseExtensions
             ArgumentNullException.ThrowIfNull(tryParse);
 
             if (input is null)
+            {
                 return Result<T, Error>.Err(
                     Error.New("Input cannot be null.", ErrorKind.InvalidInput)
                         .WithMetadata("parser", parserName ?? "TryParse")
                         .WithMetadata("targetType", typeof(T).Name));
+            }
 
-            if (tryParse(input, out var value)) return Result<T, Error>.Ok(value!);
+            if (tryParse(input, out var value))
+            {
+                return Result<T, Error>.Ok(value!);
+            }
 
             return Result<T, Error>.Err(
                 Error.New($"Could not parse '{input}' as {typeof(T).Name}.", ErrorKind.ParseError)

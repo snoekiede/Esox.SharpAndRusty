@@ -75,7 +75,10 @@ public class AsyncCollectionExtensionsTests
 
         // Assert
         Assert.True(result.IsSome());
-        if (result is Option<IEnumerable<int>>.Some some) Assert.Equal([1, 2, 3], some.Value);
+        if (result is Option<IEnumerable<int>>.Some some)
+        {
+            Assert.Equal([1, 2, 3], some.Value);
+        }
     }
 
     [Fact]
@@ -129,7 +132,10 @@ public class AsyncCollectionExtensionsTests
 
         // Assert
         Assert.True(result.IsSome());
-        if (result is Option<IEnumerable<int>>.Some some) Assert.Equal([2, 4, 6], some.Value);
+        if (result is Option<IEnumerable<int>>.Some some)
+        {
+            Assert.Equal([2, 4, 6], some.Value);
+        }
     }
 
     [Fact]
@@ -191,7 +197,10 @@ public class AsyncCollectionExtensionsTests
 
         // Assert
         Assert.True(result.IsSome());
-        if (result is Option<IEnumerable<int>>.Some some) Assert.Equal(numbers.Select(n => n * 2), some.Value);
+        if (result is Option<IEnumerable<int>>.Some some)
+        {
+            Assert.Equal(numbers.Select(n => n * 2), some.Value);
+        }
     }
 
     [Fact]
@@ -233,7 +242,10 @@ public class AsyncCollectionExtensionsTests
 
         // Assert
         Assert.True(result.IsSome());
-        if (result is Option<IEnumerable<int>>.Some some) Assert.Equal(numbers, some.Value);
+        if (result is Option<IEnumerable<int>>.Some some)
+        {
+            Assert.Equal(numbers, some.Value);
+        }
     }
 
 
@@ -446,9 +458,9 @@ public class AsyncCollectionExtensionsTests
             Task.FromResult(Result<int, object>.Err(second))
         };
 
-        Result<IEnumerable<int>, object> sequence = await tasks.SequenceAsync();
-        Result<IEnumerable<int>, object> traverse = await new[] { 0, 1, 2 }.TraverseAsync<int, int, object>(i => tasks[i]);
-        Result<IEnumerable<int>, object> parallel = await new[] { 0, 1, 2 }.TraverseParallelAsync<int, int, object>(i => tasks[i]);
+        var sequence = await tasks.SequenceAsync();
+        var traverse = await new[] { 0, 1, 2 }.TraverseAsync<int, int, object>(i => tasks[i]);
+        var parallel = await new[] { 0, 1, 2 }.TraverseParallelAsync<int, int, object>(i => tasks[i]);
 
         Assert.True(sequence.TryGetError(out var sequenceError));
         Assert.Same(first, sequenceError);
@@ -574,7 +586,7 @@ public class AsyncCollectionExtensionsTests
         };
 
         // Act
-        var (successes, failures) = await tasks.PartitionResultsAsync();
+        (var successes, var failures) = await tasks.PartitionResultsAsync();
 
         // Assert
         Assert.Equal(new[] { 1, 3, 5 }, successes);
@@ -593,7 +605,7 @@ public class AsyncCollectionExtensionsTests
         };
 
         // Act
-        var (successes, failures) = await tasks.PartitionResultsAsync();
+        (var successes, var failures) = await tasks.PartitionResultsAsync();
 
         // Assert
         Assert.Equal(new[] { 1, 2, 3 }, successes);
@@ -661,7 +673,7 @@ public class AsyncCollectionExtensionsTests
 
         // Act
         var tasks = items.Select(ProcessAsync);
-        var (successes, failures) = await tasks.PartitionResultsAsync();
+        (var successes, var failures) = await tasks.PartitionResultsAsync();
 
         // Assert
         Assert.Equal(7, successes.Count); // 1,2,4,5,7,8,10 succeed

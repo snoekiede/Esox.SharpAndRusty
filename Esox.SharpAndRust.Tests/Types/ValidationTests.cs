@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Reflection;
 using Esox.SharpAndRusty.Extensions;
 using Esox.SharpAndRusty.Types;
 
@@ -7,7 +8,7 @@ namespace Esox.SharpAndRusty.Tests.Types;
 public class ValidationTests
 {
     [Fact]
-    public void UnionTypes_AreClosedToExternalSubclasses()
+    public void UnionTypes_DoNotExposeParameterlessConstructorsToExternalSubclasses()
     {
         var types = new[]
         {
@@ -22,7 +23,6 @@ public class ValidationTests
                                              | System.Reflection.BindingFlags.NonPublic)
                 .Where(c => c.IsPublic || c.IsFamily || c.IsFamilyOrAssembly);
 
-            // Only the copy constructor generated for records may remain accessible to nested types
             Assert.DoesNotContain(ctors, c => c.GetParameters().Length == 0);
         }
     }

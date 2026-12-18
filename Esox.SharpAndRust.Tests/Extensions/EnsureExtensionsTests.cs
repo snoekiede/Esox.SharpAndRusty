@@ -100,7 +100,7 @@ public class EnsureExtensionsTests
     [Fact]
     public void Ensure_ComposesWithBindMapAndLinq()
     {
-        var result = from a in Ok(10)
+        Result<int, string> result = from a in Ok(10)
                      from b in Ok(20).Ensure(x => x > 5, "too small")
                      select a + b;
 

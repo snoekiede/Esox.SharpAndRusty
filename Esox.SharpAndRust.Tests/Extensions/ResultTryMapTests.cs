@@ -60,6 +60,33 @@ public class ResultTryMapTests
     }
 
     [Fact]
+    public void TryMap_OnFailureWithNullError_PreservesNull()
+    {
+        var result = TryMap<int, string?, int>(Result<int, string?>.Err(null),
+            _ => throw new InvalidOperationException("unexpected mapper"),
+            _ => throw new InvalidOperationException("unexpected exception mapper"));
+
+        Assert.True(result.TryGetError(out var error));
+        Assert.Null(error);
+    }
+
+    [Fact]
+    public void TryMap_OnUninitializedResult_ThrowsWithoutInvokingMappers()
+    {
+        var mapperCalls = 0;
+        var exceptionMapperCalls = 0;
+
+        var exception = Assert.Throws<InvalidOperationException>(() =>
+            TryMap<int, string, int>(default,
+                value => { mapperCalls++; return value; },
+                _ => { exceptionMapperCalls++; return "mapped"; }));
+
+        Assert.Contains("uninitialized", exception.Message);
+        Assert.Equal(0, mapperCalls);
+        Assert.Equal(0, exceptionMapperCalls);
+    }
+
+    [Fact]
     public void TryMap_WhenMapperThrows_ConvertsExceptionToError()
     {
         var exception = new InvalidOperationException("mapper failed");
@@ -76,6 +103,21 @@ public class ResultTryMapTests
         Assert.True(result.IsFailure);
         Assert.True(result.TryGetError(out var error));
         Assert.Equal("mapper failed", error);
+        Assert.Same(exception, convertedException);
+    }
+
+    [Fact]
+    public void TryMap_WhenMapperIsCancelled_ConvertsExceptionToError()
+    {
+        var exception = new OperationCanceledException("cancelled");
+        Exception? convertedException = null;
+
+        var result = TryMap<int, string, int>(Result<int, string>.Ok(1),
+            _ => throw exception,
+            ex => { convertedException = ex; return "cancelled"; });
+
+        Assert.True(result.TryGetError(out var error));
+        Assert.Equal("cancelled", error);
         Assert.Same(exception, convertedException);
     }
 

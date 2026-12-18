@@ -60,8 +60,15 @@ public sealed class Error : IEquatable<Error>
     /// </summary>
     public bool Equals(Error? other)
     {
-        if (other is null) return false;
-        if (ReferenceEquals(this, other)) return true;
+        if (other is null)
+        {
+            return false;
+        }
+
+        if (ReferenceEquals(this, other))
+        {
+            return true;
+        }
 
         return Message == other.Message &&
                Kind == other.Kind &&
@@ -75,12 +82,21 @@ public sealed class Error : IEquatable<Error>
     {
         var countA = a?.Count ?? 0;
         var countB = b?.Count ?? 0;
-        if (countA != countB) return false;
-        if (countA == 0) return true;
+        if (countA != countB)
+        {
+            return false;
+        }
+
+        if (countA == 0)
+        {
+            return true;
+        }
 
         foreach (var kvp in a!)
             if (!b!.TryGetValue(kvp.Key, out var otherValue) || !Equals(kvp.Value, otherValue))
+            {
                 return false;
+            }
 
         return true;
     }
@@ -112,9 +128,12 @@ public sealed class Error : IEquatable<Error>
     /// <returns>A new <see cref="Error" /> instance.</returns>
     public static Error FromException(Exception exception)
     {
-        if (exception is null) throw new ArgumentNullException(nameof(exception));
+        if (exception is null)
+        {
+            throw new ArgumentNullException(nameof(exception));
+        }
 
-        ErrorKind kind = exception switch
+        var kind = exception switch
         {
             ArgumentException or ArgumentNullException or ArgumentOutOfRangeException => ErrorKind.InvalidInput,
             InvalidOperationException => ErrorKind.InvalidOperation,
@@ -164,14 +183,23 @@ public sealed class Error : IEquatable<Error>
     /// <exception cref="ArgumentException">Thrown when the value type is not suitable for metadata.</exception>
     public Error WithMetadata(string key, object value)
     {
-        if (key is null) throw new ArgumentNullException(nameof(key));
-        if (value is null) throw new ArgumentNullException(nameof(value));
+        if (key is null)
+        {
+            throw new ArgumentNullException(nameof(key));
+        }
+
+        if (value is null)
+        {
+            throw new ArgumentNullException(nameof(value));
+        }
 
         if (!IsMetadataTypeValid(value))
+        {
             throw new ArgumentException(
                 $"Type {value.GetType().Name} is not suitable for metadata. " +
                 $"Use primitive types, string, DateTime, Guid, or other serializable types.",
                 nameof(value));
+        }
 
         var newMetadata = (_metadata ?? ImmutableDictionary<string, object>.Empty)
             .SetItem(key, value);
@@ -221,14 +249,19 @@ public sealed class Error : IEquatable<Error>
     /// </example>
     public bool TryGetMetadata<T>(string key, out T? value)
     {
-        if (key is null) throw new ArgumentNullException(nameof(key));
+        if (key is null)
+        {
+            throw new ArgumentNullException(nameof(key));
+        }
 
         if (_metadata is not null && _metadata.TryGetValue(key, out var objValue))
+        {
             if (objValue is T typedValue)
             {
                 value = typedValue;
                 return true;
             }
+        }
 
         value = default;
         return false;
@@ -264,7 +297,10 @@ public sealed class Error : IEquatable<Error>
     /// <returns>true if the metadata was found; otherwise, false.</returns>
     public bool TryGetMetadata(string key, out object? value)
     {
-        if (key is null) throw new ArgumentNullException(nameof(key));
+        if (key is null)
+        {
+            throw new ArgumentNullException(nameof(key));
+        }
 
         if (_metadata is not null && _metadata.TryGetValue(key, out var val))
         {
@@ -313,12 +349,18 @@ public sealed class Error : IEquatable<Error>
             sb.AppendLine($"{currentIndent}{error.Kind}: {error.Message}");
 
             if (error._metadata is not null && error._metadata.Count > 0)
+            {
                 foreach (var kvp in error._metadata)
                 {
                     sb.AppendLine($"{currentIndent}  [{kvp.Key}={kvp.Value}]");
                 }
+            }
 
-            if (error.Source is null) return;
+            if (error.Source is null)
+            {
+                return;
+            }
+
             sb.AppendLine($"{currentIndent}Caused by:");
             error = error.Source;
             depth = depth + 1;
@@ -345,7 +387,11 @@ public sealed class Error : IEquatable<Error>
     /// </summary>
     public static bool operator ==(Error? left, Error? right)
     {
-        if (left is null) return right is null;
+        if (left is null)
+        {
+            return right is null;
+        }
+
         return left.Equals(right);
     }
 
@@ -365,7 +411,9 @@ public sealed class Error : IEquatable<Error>
 
         // Allow primitive types
         if (type.IsPrimitive)
+        {
             return true;
+        }
 
         // Allow common value types
         if (type == typeof(string) ||
@@ -374,11 +422,15 @@ public sealed class Error : IEquatable<Error>
             type == typeof(TimeSpan) ||
             type == typeof(Guid) ||
             type == typeof(decimal))
+        {
             return true;
+        }
 
         // Allow enums
         if (type.IsEnum)
+        {
             return true;
+        }
 
         // Check if type is serializable (has SerializableAttribute or is a record/struct)
         return type.IsValueType || type.GetCustomAttributes(typeof(SerializableAttribute), false).Length > 0;

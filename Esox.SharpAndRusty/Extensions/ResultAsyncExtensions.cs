@@ -49,10 +49,33 @@ public static class ResultAsyncExtensions
         /// <exception cref="ArgumentNullException">Thrown when the task or either delegate is null.</exception>
         /// <exception cref="OperationCanceledException">Thrown when cancellation is requested or the mapper is cancelled.</exception>
         /// <remarks>Exceptions from the input task or error mapper propagate unchanged. The token does not cancel the input task or interrupt the mapper.</remarks>
+        [System.Diagnostics.CodeAnalysis.SuppressMessage("API Design", "RS0027", Justification = "The token-aware overload requires an explicit token and a different delegate arity.")]
         public async Task<Result<U, E>> TryMapAsync<U>(
             Func<T, Task<U>> asyncMapper,
             Func<Exception, E> exceptionToErrorMapper,
             CancellationToken cancellationToken = default)
+        {
+            ArgumentNullException.ThrowIfNull(resultTask);
+            ArgumentNullException.ThrowIfNull(asyncMapper);
+            ArgumentNullException.ThrowIfNull(exceptionToErrorMapper);
+
+            var result = await resultTask.ConfigureAwait(false);
+            return await result.TryMapAsync(asyncMapper, exceptionToErrorMapper, cancellationToken).ConfigureAwait(false);
+        }
+
+        /// <summary>Awaits a result and maps its success value with a cancellation-aware asynchronous operation.</summary>
+        /// <typeparam name="U">The type of the mapped value.</typeparam>
+        /// <param name="asyncMapper">The mapper, receiving the success value and cancellation token.</param>
+        /// <param name="exceptionToErrorMapper">Converts non-cancellation mapper exceptions into error values.</param>
+        /// <param name="cancellationToken">A token checked before and after the mapper and passed to it.</param>
+        /// <returns>The mapped result or the original or converted error.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when the task or either delegate is null.</exception>
+        /// <exception cref="OperationCanceledException">Thrown when cancellation is requested or the mapper is canceled.</exception>
+        /// <remarks>The input task is awaited without cancellation; the mapper must observe the token to cancel in progress.</remarks>
+        public async Task<Result<U, E>> TryMapAsync<U>(
+            Func<T, CancellationToken, Task<U>> asyncMapper,
+            Func<Exception, E> exceptionToErrorMapper,
+            CancellationToken cancellationToken)
         {
             ArgumentNullException.ThrowIfNull(resultTask);
             ArgumentNullException.ThrowIfNull(asyncMapper);
@@ -93,7 +116,10 @@ public static class ResultAsyncExtensions
             if (!result.TryGetValue(out var value))
             {
                 if (result.TryGetError(out var error))
+                {
                     return Result<U, E>.Err(error);
+                }
+
                 throw new InvalidOperationException("Result is neither success nor failure.");
             }
 
@@ -111,6 +137,7 @@ public static class ResultAsyncExtensions
         /// <exception cref="ArgumentNullException">Thrown when either delegate is null.</exception>
         /// <exception cref="OperationCanceledException">Thrown when cancellation is requested or the mapper is cancelled.</exception>
         /// <remarks>Only mapper exceptions other than cancellation are converted. Exceptions from the error mapper propagate unchanged.</remarks>
+        [System.Diagnostics.CodeAnalysis.SuppressMessage("API Design", "RS0027", Justification = "The token-aware overload requires an explicit token and a different delegate arity.")]
         public async Task<Result<U, E>> TryMapAsync<U>(
             Func<T, Task<U>> asyncMapper,
             Func<Exception, E> exceptionToErrorMapper,
@@ -122,7 +149,11 @@ public static class ResultAsyncExtensions
 
             if (!result.TryGetValue(out var value))
             {
-                if (result.TryGetError(out var error)) return Result<U, E>.Err(error);
+                if (result.TryGetError(out var error))
+                {
+                    return Result<U, E>.Err(error);
+                }
+
                 throw new InvalidOperationException("Result is neither success nor failure.");
             }
 
@@ -142,6 +173,27 @@ public static class ResultAsyncExtensions
 
             cancellationToken.ThrowIfCancellationRequested();
             return Result<U, E>.Ok(mappedValue);
+        }
+
+        /// <summary>Maps a success value with a cancellation-aware asynchronous operation.</summary>
+        /// <typeparam name="U">The type of the mapped value.</typeparam>
+        /// <param name="asyncMapper">The mapper, receiving the success value and cancellation token.</param>
+        /// <param name="exceptionToErrorMapper">Converts non-cancellation mapper exceptions into error values.</param>
+        /// <param name="cancellationToken">A token checked before and after the mapper and passed to it.</param>
+        /// <returns>The mapped result or the original or converted error.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when either delegate is null.</exception>
+        /// <exception cref="OperationCanceledException">Thrown when cancellation is requested or the mapper is canceled.</exception>
+        /// <remarks>The mapper must observe the token to cancel in progress; error-mapper exceptions propagate unchanged.</remarks>
+        public async Task<Result<U, E>> TryMapAsync<U>(
+            Func<T, CancellationToken, Task<U>> asyncMapper,
+            Func<Exception, E> exceptionToErrorMapper,
+            CancellationToken cancellationToken)
+        {
+            ArgumentNullException.ThrowIfNull(asyncMapper);
+            ArgumentNullException.ThrowIfNull(exceptionToErrorMapper);
+
+            return await result.TryMapAsync(value => asyncMapper(value, cancellationToken), exceptionToErrorMapper, cancellationToken)
+                .ConfigureAwait(false);
         }
 
         /// <summary>
@@ -172,7 +224,10 @@ public static class ResultAsyncExtensions
             if (!result.TryGetValue(out var value))
             {
                 if (result.TryGetError(out var error))
+                {
                     return Result<U, E>.Err(error);
+                }
+
                 throw new InvalidOperationException("Result is neither success nor failure.");
             }
 
@@ -207,8 +262,15 @@ public static class ResultAsyncExtensions
             Func<T, Result<U, E>> binder,
             CancellationToken cancellationToken = default)
         {
-            if (resultTask is null) throw new ArgumentNullException(nameof(resultTask));
-            if (binder is null) throw new ArgumentNullException(nameof(binder));
+            if (resultTask is null)
+            {
+                throw new ArgumentNullException(nameof(resultTask));
+            }
+
+            if (binder is null)
+            {
+                throw new ArgumentNullException(nameof(binder));
+            }
 
             var result = await resultTask.ConfigureAwait(false);
             cancellationToken.ThrowIfCancellationRequested();
@@ -375,7 +437,9 @@ public static class ResultAsyncExtensions
             cancellationToken.ThrowIfCancellationRequested();
 
             if (!result.TryGetValue(out var value))
+            {
                 return result;
+            }
 
             var holds = await predicate(value).ConfigureAwait(false);
             cancellationToken.ThrowIfCancellationRequested();
@@ -408,7 +472,9 @@ public static class ResultAsyncExtensions
             cancellationToken.ThrowIfCancellationRequested();
 
             if (result.IsSuccess)
+            {
                 return result;
+            }
 
             result.TryGetError(out var error);
             var alternativeResult = await asyncAlternative(error!).ConfigureAwait(false);

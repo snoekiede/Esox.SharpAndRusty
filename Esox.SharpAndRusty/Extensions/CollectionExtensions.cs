@@ -74,9 +74,13 @@ public static class CollectionExtensions
             foreach (var option in options)
             {
                 if (option is Option<T>.Some some)
+                {
                     results.Add(some.Value);
+                }
                 else
+                {
                     return new Option<IEnumerable<T>>.None();
+                }
             }
 
             return new Option<IEnumerable<T>>.Some(results);
@@ -107,7 +111,10 @@ public static class CollectionExtensions
         {
             foreach (var option in options)
             {
-                if (option is Option<T>.Some some) yield return some.Value;
+                if (option is Option<T>.Some some)
+                {
+                    yield return some.Value;
+                }
             }
         }
 
@@ -142,9 +149,13 @@ public static class CollectionExtensions
             foreach (var option in options)
             {
                 if (option is Option<T>.Some some)
+                {
                     values.Add(some.Value);
+                }
                 else
+                {
                     noneCount++;
+                }
             }
 
             return (values, noneCount);
@@ -173,7 +184,10 @@ public static class CollectionExtensions
         {
             foreach (var option in options)
             {
-                if (option is Option<T>.Some) return option;
+                if (option is Option<T>.Some)
+                {
+                    return option;
+                }
             }
 
             return new Option<T>.None();
@@ -250,8 +264,13 @@ public static class CollectionExtensions
             {
                 var result = selector(item);
                 if (result.TryGetValue(out var value))
+                {
                     values.Add(value);
-                else if (result.TryGetError(out var error)) return Result<IEnumerable<U>, E>.Err(error);
+                }
+                else if (result.TryGetError(out var error))
+                {
+                    return Result<IEnumerable<U>, E>.Err(error);
+                }
             }
 
             return Result<IEnumerable<U>, E>.Ok(values);
@@ -302,9 +321,13 @@ public static class CollectionExtensions
             {
                 var option = selector(item);
                 if (option is Option<U>.Some some)
+                {
                     results.Add(some.Value);
+                }
                 else
+                {
                     return new Option<IEnumerable<U>>.None();
+                }
             }
 
             return new Option<IEnumerable<U>>.Some(results);
@@ -349,8 +372,13 @@ public static class CollectionExtensions
             {
                 var either = selector(item);
                 if (either is Either<L, R>.Left left)
+                {
                     values.Add(left.Value);
-                else if (either is Either<L, R>.Right right) return new Either<IEnumerable<L>, R>.Right(right.Value);
+                }
+                else if (either is Either<L, R>.Right right)
+                {
+                    return new Either<IEnumerable<L>, R>.Right(right.Value);
+                }
             }
 
             return new Either<IEnumerable<L>, R>.Left(values);
@@ -395,8 +423,13 @@ public static class CollectionExtensions
             {
                 var either = selector(item);
                 if (either is Either<L, R>.Right right)
+                {
                     values.Add(right.Value);
-                else if (either is Either<L, R>.Left left) return new Either<L, IEnumerable<R>>.Left(left.Value);
+                }
+                else if (either is Either<L, R>.Left left)
+                {
+                    return new Either<L, IEnumerable<R>>.Left(left.Value);
+                }
             }
 
             return new Either<L, IEnumerable<R>>.Right(values);
@@ -444,11 +477,19 @@ public static class CollectionExtensions
             {
                 var validation = validator(item);
                 if (validation is Validation<U, E>.Success success)
+                {
                     values.Add(success.Value);
-                else if (validation is Validation<U, E>.Failure failure) errors.AddRange(failure.Errors);
+                }
+                else if (validation is Validation<U, E>.Failure failure)
+                {
+                    errors.AddRange(failure.Errors);
+                }
             }
 
-            if (errors.Count > 0) return Validation<IEnumerable<U>, E>.Invalid(errors);
+            if (errors.Count > 0)
+            {
+                return Validation<IEnumerable<U>, E>.Invalid(errors);
+            }
 
             return Validation<IEnumerable<U>, E>.Valid(values);
         }
@@ -481,7 +522,10 @@ public static class CollectionExtensions
             foreach (var item in source)
             {
                 var option = selector(item);
-                if (option is Option<U>.Some) return option;
+                if (option is Option<U>.Some)
+                {
+                    return option;
+                }
             }
 
             return new Option<U>.None();
@@ -531,8 +575,13 @@ public static class CollectionExtensions
             foreach (var result in results)
             {
                 if (result.TryGetValue(out var value))
+                {
                     values.Add(value);
-                else if (result.TryGetError(out var error)) return Result<IEnumerable<T>, E>.Err(error);
+                }
+                else if (result.TryGetError(out var error))
+                {
+                    return Result<IEnumerable<T>, E>.Err(error);
+                }
             }
 
             return Result<IEnumerable<T>, E>.Ok(values);
@@ -563,7 +612,10 @@ public static class CollectionExtensions
         {
             foreach (var result in results)
             {
-                if (result.TryGetValue(out var value)) yield return value;
+                if (result.TryGetValue(out var value))
+                {
+                    yield return value;
+                }
             }
         }
 
@@ -592,7 +644,10 @@ public static class CollectionExtensions
         {
             foreach (var result in results)
             {
-                if (result.TryGetError(out var error)) yield return error;
+                if (result.TryGetError(out var error))
+                {
+                    yield return error;
+                }
             }
         }
 
@@ -628,8 +683,13 @@ public static class CollectionExtensions
             foreach (var result in results)
             {
                 if (result.TryGetValue(out var value))
+                {
                     successes.Add(value);
-                else if (result.TryGetError(out var error)) failures.Add(error);
+                }
+                else if (result.TryGetError(out var error))
+                {
+                    failures.Add(error);
+                }
             }
 
             return (successes, failures);
@@ -672,9 +732,15 @@ public static class CollectionExtensions
 
             foreach (var result in results)
             {
-                if (result.TryGetValue(out var value)) return Result<T, IEnumerable<E>>.Ok(value);
+                if (result.TryGetValue(out var value))
+                {
+                    return Result<T, IEnumerable<E>>.Ok(value);
+                }
 
-                if (result.TryGetError(out var error)) errors.Add(error);
+                if (result.TryGetError(out var error))
+                {
+                    errors.Add(error);
+                }
             }
 
             return Result<T, IEnumerable<E>>.Err(errors);
@@ -723,11 +789,19 @@ public static class CollectionExtensions
             foreach (var result in results)
             {
                 if (result.TryGetValue(out var value))
+                {
                     values.Add(value);
-                else if (result.TryGetError(out var error)) errors.Add(error);
+                }
+                else if (result.TryGetError(out var error))
+                {
+                    errors.Add(error);
+                }
             }
 
-            if (errors.Count > 0) return Result<IEnumerable<T>, IEnumerable<E>>.Err(errors);
+            if (errors.Count > 0)
+            {
+                return Result<IEnumerable<T>, IEnumerable<E>>.Err(errors);
+            }
 
             return Result<IEnumerable<T>, IEnumerable<E>>.Ok(values);
         }
@@ -754,7 +828,10 @@ public static class CollectionExtensions
         {
             foreach (var result in results)
             {
-                if (result.IsSuccess) return true;
+                if (result.IsSuccess)
+                {
+                    return true;
+                }
             }
 
             return false;
@@ -831,8 +908,13 @@ public static class CollectionExtensions
             foreach (var either in eithers)
             {
                 if (either is Either<L, R>.Left left)
+                {
                     values.Add(left.Value);
-                else if (either is Either<L, R>.Right right) return new Either<IEnumerable<L>, R>.Right(right.Value);
+                }
+                else if (either is Either<L, R>.Right right)
+                {
+                    return new Either<IEnumerable<L>, R>.Right(right.Value);
+                }
             }
 
             return new Either<IEnumerable<L>, R>.Left(values);
@@ -879,8 +961,13 @@ public static class CollectionExtensions
             foreach (var either in eithers)
             {
                 if (either is Either<L, R>.Right right)
+                {
                     values.Add(right.Value);
-                else if (either is Either<L, R>.Left left) return new Either<L, IEnumerable<R>>.Left(left.Value);
+                }
+                else if (either is Either<L, R>.Left left)
+                {
+                    return new Either<L, IEnumerable<R>>.Left(left.Value);
+                }
             }
 
             return new Either<L, IEnumerable<R>>.Right(values);
@@ -923,8 +1010,13 @@ public static class CollectionExtensions
             foreach (var validation in validations)
             {
                 if (validation is Validation<T, E>.Success success)
+                {
                     valid.Add(success.Value);
-                else if (validation is Validation<T, E>.Failure failure) invalid.Add(failure.Errors);
+                }
+                else if (validation is Validation<T, E>.Failure failure)
+                {
+                    invalid.Add(failure.Errors);
+                }
             }
 
             return (valid, invalid);
@@ -963,7 +1055,10 @@ public static class CollectionExtensions
 
             foreach (var result in results)
             {
-                if (result.TryGetValue(out var kvp)) dictionary.TryAdd(kvp.Key, kvp.Value);
+                if (result.TryGetValue(out var kvp))
+                {
+                    dictionary.TryAdd(kvp.Key, kvp.Value);
+                }
             }
 
             return dictionary;
@@ -1002,7 +1097,9 @@ public static class CollectionExtensions
             foreach (var option in options)
             {
                 if (option is Option<KeyValuePair<TKey, TValue>>.Some some)
+                {
                     dictionary.TryAdd(some.Value.Key, some.Value.Value);
+                }
             }
 
             return dictionary;

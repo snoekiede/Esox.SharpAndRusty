@@ -23,6 +23,7 @@ and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2
 
 ### Changed
 
+- **Breaking (2.0):** `TryExtensions.TryOptionAsync` now propagates `OperationCanceledException` instead of returning `None`. Token-aware overloads of `TryOptionAsync` and `TryMapAsync` pass the supplied token to the operation for cooperative cancellation. Calls passing a literal `null` delegate and an explicit token need a delegate type cast to select an overload.
 - **Breaking (2.0):** EF safe execution propagates cancellation and exceptions outside its supported database, timeout, and invalid-operation categories instead of converting every exception to a database error. Cancellation tokens are checked before invoking the delegate.
 - **Breaking (2.0):** EF Core error classification no longer depends on SQL Server packages. It uses `DbException.SqlState` and `IsTransient`; provider-specific SQL Server number mappings are no longer inferred, and the original EF update exception is retained.
 - Error JSON omits stack traces by default, including in source chains; opt in with `includeStackTrace: true` on the factory or converter. Existing traces in JSON remain readable. Undefined error kinds are rejected during serialization and deserialization.

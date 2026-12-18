@@ -116,13 +116,17 @@ public class UnhandledResultAnalyzer : DiagnosticAnalyzer
     {
         // new Result<T, E>(...) with arguments is not the parameterless constructor
         if (context.Node is BaseObjectCreationExpressionSyntax { ArgumentList.Arguments.Count: > 0 })
+        {
             return;
+        }
 
         var type = context.SemanticModel.GetTypeInfo(context.Node, context.CancellationToken).Type
                    ?? context.SemanticModel.GetTypeInfo(context.Node, context.CancellationToken).ConvertedType;
         if (type is not INamedTypeSymbol { TypeArguments.Length: 2 } named
             || GetFullTypeName(named) != "Esox.SharpAndRusty.Types.Result")
+        {
             return;
+        }
 
         context.ReportDiagnostic(Diagnostic.Create(RuleDefaultResult, context.Node.GetLocation(), named.ToDisplayString()));
     }
@@ -134,15 +138,21 @@ public class UnhandledResultAnalyzer : DiagnosticAnalyzer
         // Get the symbol for the method being invoked
         var symbolInfo = context.SemanticModel.GetSymbolInfo(invocation, context.CancellationToken);
         if (symbolInfo.Symbol is not IMethodSymbol methodSymbol)
+        {
             return;
+        }
 
         AnalyzeStrictUnwrap(context, invocation, methodSymbol);
 
         if (!IsResultOrOptionType(methodSymbol.ReturnType, out var isResult, out var typeName, out var typeArgs))
+        {
             return;
+        }
 
         if (IsResultUsed((ExpressionSyntax)SkipParentheses(invocation)))
+        {
             return;
+        }
 
         ReportDiagnostic(context, invocation.GetLocation(), isResult, typeName, typeArgs, methodSymbol.Name);
     }
@@ -151,13 +161,17 @@ public class UnhandledResultAnalyzer : DiagnosticAnalyzer
     {
         var expression = (AwaitExpressionSyntax)context.Node;
         if (SkipParentheses(expression).Parent is not ExpressionStatementSyntax)
+        {
             return;
+        }
 
         var type = context.SemanticModel.GetTypeInfo(expression, context.CancellationToken).Type;
         if (type is null || !IsResultOrOptionType(type, out var isResult, out var typeName, out var typeArgs))
+        {
             return;
+        }
 
-        ExpressionSyntax operand = expression.Expression;
+        var operand = expression.Expression;
         while (operand is ParenthesizedExpressionSyntax parentheses) operand = parentheses.Expression;
         if (operand is InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax access } configureAwait &&
             context.SemanticModel.GetSymbolInfo(configureAwait, context.CancellationToken).Symbol is IMethodSymbol
@@ -176,15 +190,31 @@ public class UnhandledResultAnalyzer : DiagnosticAnalyzer
 
     private static void AnalyzeStrictUnwrap(SyntaxNodeAnalysisContext context, InvocationExpressionSyntax invocation, IMethodSymbol method)
     {
-        if (method.Name is not ("Unwrap" or "Expect")) return;
+        if (method.Name is not ("Unwrap" or "Expect"))
+        {
+            return;
+        }
+
         var original = method.ReducedFrom ?? method;
         var type = original.ContainingType;
         // C# 14 extension members are represented by a nested extension type in newer Roslyn versions.
-        if (type.ContainingType is not null) type = type.ContainingType;
+        if (type.ContainingType is not null)
+        {
+            type = type.ContainingType;
+        }
+
         if (type.ContainingNamespace.ToDisplayString() != "Esox.SharpAndRusty.Extensions" ||
-            type.Name is not ("ResultExtensions" or "ExtendedResultExtensions")) return;
+            type.Name is not ("ResultExtensions" or "ExtendedResultExtensions"))
+        {
+            return;
+        }
+
         var resultType = context.Compilation.GetTypeByMetadataName("Esox.SharpAndRusty.Types.Result`2");
-        if (resultType is null || !SymbolEqualityComparer.Default.Equals(type.ContainingAssembly, resultType.ContainingAssembly)) return;
+        if (resultType is null || !SymbolEqualityComparer.Default.Equals(type.ContainingAssembly, resultType.ContainingAssembly))
+        {
+            return;
+        }
+
         context.ReportDiagnostic(Diagnostic.Create(RuleStrictUnwrap, invocation.GetLocation(), method.Name));
     }
 
@@ -194,20 +224,28 @@ public class UnhandledResultAnalyzer : DiagnosticAnalyzer
 
         // Only analyze if this is a standalone expression statement
         if (memberAccess.Parent is InvocationExpressionSyntax)
+        {
             return; // Handled by AnalyzeInvocation
+        }
 
         if (memberAccess.Parent is not ExpressionStatementSyntax)
+        {
             return;
+        }
 
         // Get the symbol for the member being accessed
         var symbolInfo = context.SemanticModel.GetSymbolInfo(memberAccess, context.CancellationToken);
         if (symbolInfo.Symbol is not IPropertySymbol propertySymbol)
+        {
             return;
+        }
 
         // Check if return type is Result or Option
         var returnType = propertySymbol.Type;
         if (!IsResultOrOptionType(returnType, out var isResult, out var typeName, out var typeArgs))
+        {
             return;
+        }
 
         // Report diagnostic
         ReportDiagnostic(context, memberAccess.GetLocation(), isResult, typeName, typeArgs, propertySymbol.Name);
@@ -234,7 +272,9 @@ public class UnhandledResultAnalyzer : DiagnosticAnalyzer
         typeArguments = ImmutableArray<ITypeSymbol>.Empty;
 
         if (type is not INamedTypeSymbol namedType)
+        {
             return false;
+        }
 
         var fullName = GetFullTypeName(namedType);
 
@@ -262,7 +302,9 @@ public class UnhandledResultAnalyzer : DiagnosticAnalyzer
     private string GetFullTypeName(INamedTypeSymbol type)
     {
         if (type.ContainingNamespace == null || type.ContainingNamespace.IsGlobalNamespace)
+        {
             return type.Name;
+        }
 
         return $"{type.ContainingNamespace.ToDisplayString()}.{type.Name}";
     }

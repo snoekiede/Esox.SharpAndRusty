@@ -78,9 +78,13 @@ public readonly struct Result<T, E> : IEquatable<Result<T, E>>
         ArgumentNullException.ThrowIfNull(success);
         ArgumentNullException.ThrowIfNull(failure);
         if (IsSuccess)
+        {
             success(_value);
+        }
         else
+        {
             failure(_error);
+        }
     }
 
     /// <summary>
@@ -182,7 +186,11 @@ public readonly struct Result<T, E> : IEquatable<Result<T, E>>
     public Result<T, E> Inspect(Action<T> action)
     {
         ArgumentNullException.ThrowIfNull(action);
-        if (IsSuccess) action(_value);
+        if (IsSuccess)
+        {
+            action(_value);
+        }
+
         return this;
     }
 
@@ -196,7 +204,11 @@ public readonly struct Result<T, E> : IEquatable<Result<T, E>>
     public Result<T, E> InspectErr(Action<E> action)
     {
         ArgumentNullException.ThrowIfNull(action);
-        if (IsFailure) action(_error);
+        if (IsFailure)
+        {
+            action(_error);
+        }
+
         return this;
     }
 
@@ -206,10 +218,15 @@ public readonly struct Result<T, E> : IEquatable<Result<T, E>>
     public bool Equals(Result<T, E> other)
     {
         if (IsSuccess != other.IsSuccess)
+        {
             return false;
+        }
 
         if (IsSuccess)
+        {
             return EqualityComparer<T>.Default.Equals(_value, other._value);
+        }
+
         return EqualityComparer<E>.Default.Equals(_error, other._error);
     }
 
@@ -224,7 +241,10 @@ public readonly struct Result<T, E> : IEquatable<Result<T, E>>
     public override int GetHashCode()
     {
         if (IsSuccess)
+        {
             return HashCode.Combine(IsSuccess, _value);
+        }
+
         return HashCode.Combine(IsSuccess, _error);
     }
 
@@ -287,7 +307,7 @@ public readonly struct Result<T, E> : IEquatable<Result<T, E>>
         try
         {
             cancellationToken.ThrowIfCancellationRequested();
-            T value = await operation().ConfigureAwait(false);
+            var value = await operation().ConfigureAwait(false);
             return Ok(value);
         }
         catch (OperationCanceledException)
@@ -315,7 +335,7 @@ public readonly struct Result<T, E> : IEquatable<Result<T, E>>
 
         try
         {
-            T value = operation();
+            var value = operation();
             return Ok(value);
         }
         catch (Exception ex)

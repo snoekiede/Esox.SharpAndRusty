@@ -417,7 +417,7 @@ public class ResultExtensionsTests
     public void LinqQuerySyntax_SimpleQuery_WorksCorrectly()
     {
         // Arrange & Act
-        var result = from x in Result<int, string>.Ok(10)
+        Result<int, string> result = from x in Result<int, string>.Ok(10)
             from y in Result<int, string>.Ok(20)
             select x + y;
 
@@ -430,7 +430,7 @@ public class ResultExtensionsTests
     public void LinqQuerySyntax_StopsOnFirstError()
     {
         // Arrange & Act
-        var result = from x in Result<int, string>.Ok(10)
+        Result<int, string> result = from x in Result<int, string>.Ok(10)
             from y in Result<int, string>.Err("Error in y")
             from z in Result<int, string>.Ok(30)
             select x + y + z;
@@ -460,7 +460,7 @@ public class ResultExtensionsTests
         }
 
         // Act
-        var result = from x in ParseInt("100")
+        Result<string, string> result = from x in ParseInt("100")
             from y in ParseInt("5")
             from z in Divide(x, y)
             select $"Result: {z}";
@@ -491,7 +491,7 @@ public class ResultExtensionsTests
     public void LinqQuerySyntax_MultipleFromClauses_ProjectsCorrectly()
     {
         // Arrange & Act
-        var result = from a in Result<int, string>.Ok(2)
+        Result<int, string> result = from a in Result<int, string>.Ok(2)
             from b in Result<int, string>.Ok(3)
             from c in Result<int, string>.Ok(4)
             select a * b * c;
@@ -513,7 +513,7 @@ public class ResultExtensionsTests
         }
 
         // Act
-        var result = from x in Result<int, string>.Ok(10)
+        Result<int, string> result = from x in Result<int, string>.Ok(10)
             from validated in ValidatePositive(x)
             select validated * 2;
 
@@ -534,7 +534,7 @@ public class ResultExtensionsTests
         }
 
         // Act
-        var result = from x in Result<int, string>.Ok(-5)
+        Result<int, string> result = from x in Result<int, string>.Ok(-5)
             from validated in ValidatePositive(x)
             select validated * 2;
 
@@ -548,7 +548,7 @@ public class ResultExtensionsTests
     public void LinqQuerySyntax_MixedWithMap_WorksCorrectly()
     {
         // Arrange & Act
-        var result = (from x in Result<int, string>.Ok(5)
+        Result<string, string> result = (from x in Result<int, string>.Ok(5)
                 from y in Result<int, string>.Ok(10)
                 select x + y)
             .Map(sum => $"Total: {sum}");
@@ -563,7 +563,7 @@ public class ResultExtensionsTests
     public void LinqQuerySyntax_WithDifferentTypes_WorksCorrectly()
     {
         // Arrange & Act
-        var result = from name in Result<string, string>.Ok("John")
+        Result<string, string> result = from name in Result<string, string>.Ok("John")
             from age in Result<int, string>.Ok(30)
             select $"{name} is {age} years old";
 

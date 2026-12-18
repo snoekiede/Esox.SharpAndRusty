@@ -147,7 +147,7 @@ public class ExtendedResultExtensionsTests
             ExtendedResult<int, string>.Err("b")
         };
 
-        var (successes, failures) = items.Partition();
+        (var successes, var failures) = items.Partition();
 
         Assert.Equal(new[] { 1, 2 }, successes);
         Assert.Equal(new[] { "a", "b" }, failures);
@@ -156,7 +156,7 @@ public class ExtendedResultExtensionsTests
     [Fact]
     public void Linq_Query_Composes()
     {
-        var r = from x in ExtendedResult<int, string>.Ok(10)
+        ExtendedResult<int, string> r = from x in ExtendedResult<int, string>.Ok(10)
             from y in ExtendedResult<int, string>.Ok(20)
             select x + y;
 
@@ -216,7 +216,7 @@ public class ExtendedResultExtensionsTests
             ExtendedResult<string, string?>.Ok("x")
         };
 
-        var (successes, failures) = items.Partition();
+        (var successes, var failures) = items.Partition();
 
         Assert.Equal(new[] { "x" }, successes);
         Assert.Equal(new[] { null, "a" }, failures);

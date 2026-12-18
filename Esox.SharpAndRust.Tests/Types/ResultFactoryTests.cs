@@ -7,8 +7,8 @@ public class ResultFactoryTests
     [Fact]
     public void Ok_ProvidesUnitWithDefaultOrCustomErrorType()
     {
-        Result<Unit, Error> defaultResult = Result.Ok();
-        Result<Unit, string> customResult = Result.Ok<string>();
+        var defaultResult = Result.Ok();
+        var customResult = Result.Ok<string>();
 
         Assert.True(defaultResult.IsSuccess);
         Assert.Equal(Unit.Value, defaultResult.UnwrapOr(default));
@@ -20,8 +20,8 @@ public class ResultFactoryTests
     public void Try_CapturesValueAndOriginalException()
     {
         var expected = new InvalidOperationException("failed");
-        Result<int, Exception> success = Result.Try(() => 42);
-        Result<int, Exception> failure = Result.Try<int>(() => throw expected);
+        var success = Result.Try(() => 42);
+        var failure = Result.Try<int>(() => throw expected);
 
         Assert.True(success.IsSuccess);
         Assert.Equal(42, success.UnwrapOr(0));

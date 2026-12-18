@@ -122,9 +122,13 @@ public static class OptionExtensions
             ArgumentNullException.ThrowIfNull(onNone);
 
             if (option is Option<T>.Some some)
+            {
                 onSome(some.Value);
+            }
             else
+            {
                 onNone();
+            }
         }
 
         /// <summary>
@@ -232,7 +236,11 @@ public static class OptionExtensions
         public Option<T> Inspect(Action<T> inspector)
         {
             ArgumentNullException.ThrowIfNull(inspector);
-            if (option is Option<T>.Some some) inspector(some.Value);
+            if (option is Option<T>.Some some)
+            {
+                inspector(some.Value);
+            }
+
             return option;
         }
 
@@ -245,7 +253,11 @@ public static class OptionExtensions
         public Option<T> InspectNone(Action inspector)
         {
             ArgumentNullException.ThrowIfNull(inspector);
-            if (option.IsNone()) inspector();
+            if (option.IsNone())
+            {
+                inspector();
+            }
+
             return option;
         }
 

@@ -330,7 +330,10 @@ public class EitherTests
 
         // Assert
         Assert.True(option.IsSome());
-        if (option is Option<int>.Some some) Assert.Equal(42, some.Value);
+        if (option is Option<int>.Some some)
+        {
+            Assert.Equal(42, some.Value);
+        }
     }
 
     [Fact]
@@ -357,7 +360,10 @@ public class EitherTests
 
         // Assert
         Assert.True(option.IsSome());
-        if (option is Option<string>.Some some) Assert.Equal("Hello", some.Value);
+        if (option is Option<string>.Some some)
+        {
+            Assert.Equal("Hello", some.Value);
+        }
     }
 
     [Fact]
@@ -560,7 +566,7 @@ public class EitherTests
         };
 
         // Act
-        var (lefts, rights) = eithers.Partition();
+        (var lefts, var rights) = eithers.Partition();
 
         // Assert
         Assert.Equal(3, lefts.Count);
@@ -619,7 +625,10 @@ public class EitherTests
         Either<FileConfig, EnvConfig> LoadConfig(bool fileExists)
         {
             if (fileExists)
+            {
                 return new Either<FileConfig, EnvConfig>.Left(new FileConfig("config.json"));
+            }
+
             return new Either<FileConfig, EnvConfig>.Right(new EnvConfig("ENV_VAR"));
         }
 
@@ -647,7 +656,10 @@ public class EitherTests
         Either<CachedData, DatabaseData> GetData(bool cached)
         {
             if (cached)
+            {
                 return new Either<CachedData, DatabaseData>.Left(new CachedData(42, DateTime.UtcNow));
+            }
+
             return new Either<CachedData, DatabaseData>.Right(new DatabaseData(42, true));
         }
 

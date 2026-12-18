@@ -138,9 +138,13 @@ public class OptionTests
         // Act
         if (option is Option<string>.Some(var value))
             // Assert
+        {
             Assert.Equal("Hello", value);
+        }
         else
+        {
             Assert.Fail("Should have matched Some case");
+        }
     }
 
     [Fact]

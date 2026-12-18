@@ -62,7 +62,10 @@ public static class EitherExtensions
         {
             ArgumentNullException.ThrowIfNull(action);
 
-            if (either is Either<L, R>.Left left) action(left.Value);
+            if (either is Either<L, R>.Left left)
+            {
+                action(left.Value);
+            }
 
             return either;
         }
@@ -78,7 +81,10 @@ public static class EitherExtensions
         {
             ArgumentNullException.ThrowIfNull(action);
 
-            if (either is Either<L, R>.Right right) action(right.Value);
+            if (either is Either<L, R>.Right right)
+            {
+                action(right.Value);
+            }
 
             return either;
         }
@@ -145,7 +151,10 @@ public static class EitherExtensions
         {
             foreach (var either in eithers)
             {
-                if (either is Either<L, R>.Left left) yield return left.Value;
+                if (either is Either<L, R>.Left left)
+                {
+                    yield return left.Value;
+                }
             }
         }
 
@@ -159,7 +168,10 @@ public static class EitherExtensions
         {
             foreach (var either in eithers)
             {
-                if (either is Either<L, R>.Right right) yield return right.Value;
+                if (either is Either<L, R>.Right right)
+                {
+                    yield return right.Value;
+                }
             }
         }
     }
