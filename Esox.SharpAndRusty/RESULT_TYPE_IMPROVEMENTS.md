@@ -12,16 +12,13 @@ implementation, and additional utility methods.
 **History**: Implicit conversions were originally removed because they caused ambiguity when `T` and `E` were the same
 type. They have been **re-introduced** in v1.5.0 for ergonomic usage while documenting the known limitation.
 
-**Usage**: Values of type `T` implicitly convert to `Ok`, and values of type `E` implicitly convert to `Err`:
+**Usage**: Values of type `T` implicitly convert to `Ok`, and values of type `E` implicitly convert to `Err`. Prefer explicit factories to make the branch clear:
 
 ```csharp
-// Ergonomic creation
-Result<int, string> success = 42;           // Implicitly Ok(42)
-Result<int, string> failure = "not found";  // Implicitly Err("not found")
-
-// Also works for ExtendedResult and Option
-ExtendedResult<int, string> extended = 42;  // Implicitly Ok(42)
-Option<int> option = 42;                     // Implicitly Some(42)
+var success = Result<int, string>.Ok(42);
+var failure = Result<int, string>.Err("not found");
+var extended = ExtendedResult<int, string>.Ok(42);
+Option<int> option = 42; // Implicitly Some(42)
 ```
 
 **⚠️ Known Limitation**: When `T` and `E` are the same type, the compiler raises CS0457 (ambiguous user-defined
@@ -237,12 +234,12 @@ All functionality is covered by 52 unit tests including:
 
 ### Implicit conversions (restored in v1.5.0):
 
-```csharp
-// Implicit conversions are now supported again
-Result<int, string> result = 42;  // Ok(42)
+Implicit conversions remain available, but explicit factories are recommended for all result types:
 
-// For same-type T and E, use explicit factory methods
-var result = Result<string, string>.Ok("value");
+```csharp
+var result = Result<int, string>.Ok(42);
+var sameTypeSuccess = Result<string, string>.Ok("value");
+var sameTypeError = Result<string, string>.Err("error");
 ```
 
 ### If you were using Match for value extraction:

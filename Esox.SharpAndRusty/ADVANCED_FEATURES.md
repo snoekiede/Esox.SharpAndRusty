@@ -17,31 +17,26 @@ This document covers the advanced features added to `Esox.SharpAndRusty` for pro
 
 ## Implicit Conversions
 
-All core types support implicit conversions for ergonomic creation:
+`Result<T, E>` and `ExtendedResult<T, TE>` retain implicit conversions from their success and error types. Prefer explicit factories to clearly identify the branch and avoid ambiguous conversions:
 
 ### Result<T, E>
 
 ```csharp
-// Value of type T implicitly converts to Ok
-Result<int, string> success = 42;           // Ok(42)
+var success = Result<int, string>.Ok(42);
+var failure = Result<int, string>.Err("not found");
 
-// Value of type E implicitly converts to Err
-Result<int, string> failure = "not found";  // Err("not found")
-
-// Useful in method returns
 Result<int, string> Divide(int a, int b)
 {
-    if (b == 0) return "Division by zero";  // Implicit Err
-    return a / b;                            // Implicit Ok
+    if (b == 0) return Result<int, string>.Err("Division by zero");
+    return Result<int, string>.Ok(a / b);
 }
 ```
 
 ### ExtendedResult<T, TE>
 
 ```csharp
-// Same implicit conversions as Result
-ExtendedResult<int, string> success = 42;           // Ok(42)
-ExtendedResult<int, string> failure = "not found";  // Err("not found")
+var success = ExtendedResult<int, string>.Ok(42);
+var failure = ExtendedResult<int, string>.Err("not found");
 ```
 
 ### Option<T>
@@ -54,8 +49,7 @@ Option<string> name = "Alice";     // Some("Alice")
 
 ### ⚠️ Known Limitation: Same-Type T and E
 
-When `T` and `E` are the same type in `Result<T, E>` or `ExtendedResult<T, TE>`, the compiler raises a CS0457 ambiguous
-conversion error. Use explicit factory methods in this case:
+When `T` and `E` are the same type in `Result<T, E>` or `ExtendedResult<T, TE>`, an implicit conversion from that type raises a CS0457 ambiguous conversion error. Other overlapping types can also make the intended branch unclear or ambiguous. Explicit factory methods make the choice clear:
 
 ```csharp
 // ❌ Compiler error CS0457

@@ -74,11 +74,11 @@ public class Program
     {
         if (u is null)
         {
-            return Error.New("User is null");
+            return Result<string, Error>.Err(Error.New("User is null"));
         }
         else
         {
-            return u.Email!;
+            return Result<string, Error>.Ok(u.Email!);
         }
     }
     internal static void StandardUserRepositoryDemo()
@@ -149,8 +149,8 @@ public class Program
             failure => Console.WriteLine($"Failure: {failure}")
         );
 
-        // implict conversion
-        result = 43;
+        // Create another successful result
+        result = Result<int, Error>.Ok(43);
 
         // and match it
         result.Match(
@@ -158,8 +158,8 @@ public class Program
             failure => Console.WriteLine($"Failure: {failure}")
         );
 
-        // this also works for errors
-        result = Error.New("Wrong value");
+        // Create a failed result
+        result = Result<int, Error>.Err(Error.New("Wrong value"));
 
         // and match it
         result.Match(
@@ -168,7 +168,7 @@ public class Program
         );
 
         // back to an int
-        result = 64;
+        result = Result<int, Error>.Ok(64);
 
         //use map to transform the value if it's a success
         var mathResult = result.Map(x => x * 2);

@@ -268,6 +268,7 @@ public readonly struct Result<T, E> : IEquatable<Result<T, E>>
     /// </summary>
     /// <param name="value">The success value.</param>
     /// <returns>A <see cref="Result{T,E}" /> representing success.</returns>
+    /// <remarks>Prefer <see cref="Ok(T)" /> to make the branch explicit. Conversions are ambiguous when both type arguments are the same.</remarks>
     public static implicit operator Result<T, E>(T value) => Ok(value);
 
     /// <summary>
@@ -275,6 +276,7 @@ public readonly struct Result<T, E> : IEquatable<Result<T, E>>
     /// </summary>
     /// <param name="error">The error value.</param>
     /// <returns>A <see cref="Result{T,E}" /> representing failure.</returns>
+    /// <remarks>Prefer <see cref="Err(E)" /> to make the branch explicit. Conversions are ambiguous when both type arguments are the same.</remarks>
     public static implicit operator Result<T, E>(E error) => Err(error);
 
     /// <summary>
