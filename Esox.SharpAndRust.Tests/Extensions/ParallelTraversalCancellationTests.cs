@@ -101,9 +101,10 @@ public class ParallelTraversalCancellationTests
             throw new InvalidOperationException("selector failed");
         }
 
+        var parallelOptions = new ParallelOptions { MaxDegreeOfParallelism = 2, CancellationToken = timeout.Token };
         Task traversal = resultTraversal
-            ? new[] { 0, 1 }.TraverseParallelAsync(async (item, token) => Result<int, string>.Ok(await Execute(item, token)), 2, timeout.Token)
-            : new[] { 0, 1 }.TraverseParallelAsync(async (item, token) => (Option<int>)new Option<int>.Some(await Execute(item, token)), 2, timeout.Token);
+            ? new[] { 0, 1 }.TraverseParallelAsync(async (item, token) => Result<int, string>.Ok(await Execute(item, token)), parallelOptions)
+            : new[] { 0, 1 }.TraverseParallelAsync(async (item, token) => (Option<int>)new Option<int>.Some(await Execute(item, token)), parallelOptions);
 
         var exception = await Assert.ThrowsAsync<InvalidOperationException>(() => traversal.WaitAsync(timeout.Token));
         Assert.Equal("selector failed", exception.Message);
