@@ -124,6 +124,82 @@ public static class AsyncCollectionExtensions
         }
     }
 
+    private static async Task<Option<IEnumerable<U>>> TraverseOptionsParallelCore<T, U>(
+        IEnumerable<T> source,
+        Func<T, CancellationToken, Task<Option<U>>> asyncSelector,
+        ParallelOptions parallelOptions)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        ArgumentNullException.ThrowIfNull(asyncSelector);
+        ArgumentNullException.ThrowIfNull(parallelOptions);
+
+        var cancellationToken = parallelOptions.CancellationToken;
+        var sourceList = MaterializeForParallel(source, cancellationToken);
+        var results = new Option<U>[sourceList.Count];
+
+        await Parallel.ForEachAsync(
+            sourceList.Select((item, index) => (item, index)),
+            parallelOptions,
+            async (tuple, ct) =>
+            {
+                (var item, var index) = tuple;
+                results[index] = await asyncSelector(item, ct).ConfigureAwait(false);
+            }).ConfigureAwait(false);
+
+        var values = new List<U>(sourceList.Count);
+        foreach (var option in results)
+        {
+            if (option is Option<U>.Some some)
+            {
+                values.Add(some.Value);
+            }
+            else
+            {
+                return new Option<IEnumerable<U>>.None();
+            }
+        }
+
+        return new Option<IEnumerable<U>>.Some(values);
+    }
+
+    private static async Task<Result<IEnumerable<U>, E>> TraverseResultsParallelCore<T, U, E>(
+        IEnumerable<T> source,
+        Func<T, CancellationToken, Task<Result<U, E>>> asyncSelector,
+        ParallelOptions parallelOptions)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        ArgumentNullException.ThrowIfNull(asyncSelector);
+        ArgumentNullException.ThrowIfNull(parallelOptions);
+
+        var cancellationToken = parallelOptions.CancellationToken;
+        var sourceList = MaterializeForParallel(source, cancellationToken);
+        var results = new Result<U, E>[sourceList.Count];
+
+        await Parallel.ForEachAsync(
+            sourceList.Select((item, index) => (item, index)),
+            parallelOptions,
+            async (tuple, ct) =>
+            {
+                (var item, var index) = tuple;
+                results[index] = await asyncSelector(item, ct).ConfigureAwait(false);
+            }).ConfigureAwait(false);
+
+        var values = new List<U>(sourceList.Count);
+        foreach (var result in results)
+        {
+            if (result.TryGetValue(out var value))
+            {
+                values.Add(value);
+            }
+            else if (result.TryGetError(out var error))
+            {
+                return Result<IEnumerable<U>, E>.Err(error);
+            }
+        }
+
+        return Result<IEnumerable<U>, E>.Ok(values);
+    }
+
     extension<T>(IEnumerable<T> source)
     {
         /// <summary>
@@ -201,64 +277,57 @@ public static class AsyncCollectionExtensions
             ArgumentNullException.ThrowIfNull(source);
             ArgumentNullException.ThrowIfNull(asyncSelector);
 
-            return await source.TraverseParallelAsync((item, _) => asyncSelector(item), maxDegreeOfParallelism, cancellationToken)
-                .ConfigureAwait(false);
+            return await TraverseOptionsParallelCore(
+                source,
+                (item, _) => asyncSelector(item),
+                new ParallelOptions
+                {
+                    MaxDegreeOfParallelism = maxDegreeOfParallelism,
+                    CancellationToken = cancellationToken
+                }).ConfigureAwait(false);
         }
+
+        /// <summary>Maps elements in parallel with a selector that observes the loop's cancellation token.</summary>
+        /// <typeparam name="U">The type of values in the resulting options.</typeparam>
+        /// <param name="asyncSelector">An async function that transforms each element into an option.</param>
+        /// <returns>A task containing <c>Some</c> with values in input order, or <c>None</c> if any operation returns <c>None</c>.</returns>
+        public Task<Option<IEnumerable<U>>> TraverseParallelAsync<U>(
+            Func<T, CancellationToken, Task<Option<U>>> asyncSelector) =>
+            TraverseOptionsParallelCore(source, asyncSelector, new ParallelOptions());
+
+        /// <summary>Maps elements in parallel with a selector that observes the loop's cancellation token.</summary>
+        /// <typeparam name="U">The type of values in the resulting options.</typeparam>
+        /// <param name="asyncSelector">An async function that transforms each element into an option.</param>
+        /// <param name="cancellationToken">A token observed during enumeration and parallel execution.</param>
+        /// <returns>A task containing <c>Some</c> with values in input order, or <c>None</c> if any operation returns <c>None</c>.</returns>
+        public Task<Option<IEnumerable<U>>> TraverseParallelAsync<U>(
+            Func<T, CancellationToken, Task<Option<U>>> asyncSelector,
+            CancellationToken cancellationToken) =>
+            TraverseOptionsParallelCore(source, asyncSelector, new ParallelOptions { CancellationToken = cancellationToken });
+
+        /// <summary>Maps elements in parallel with a selector that observes the loop's cancellation token.</summary>
+        /// <typeparam name="U">The type of values in the resulting options.</typeparam>
+        /// <param name="asyncSelector">An async function that transforms each element into an option.</param>
+        /// <param name="maxDegreeOfParallelism">The maximum number of concurrent operations.</param>
+        /// <returns>A task containing <c>Some</c> with values in input order, or <c>None</c> if any operation returns <c>None</c>.</returns>
+        public Task<Option<IEnumerable<U>>> TraverseParallelAsync<U>(
+            Func<T, CancellationToken, Task<Option<U>>> asyncSelector,
+            int maxDegreeOfParallelism) =>
+            TraverseOptionsParallelCore(source, asyncSelector, new ParallelOptions { MaxDegreeOfParallelism = maxDegreeOfParallelism });
 
         /// <summary>
         ///     Maps elements in parallel using a selector that observes the loop's cancellation token.
         /// </summary>
         /// <typeparam name="U">The type of values in the resulting options.</typeparam>
         /// <param name="asyncSelector">An async function that transforms each element into an option.</param>
-        /// <param name="maxDegreeOfParallelism">
-        /// The maximum number of concurrent operations.
-        /// A value of -1 uses Environment.ProcessorCount.
-        /// </param>
-        /// <param name="cancellationToken">A token observed during enumeration and parallel execution.</param>
+        /// <param name="parallelOptions">Options that configure concurrency and cancellation.</param>
         /// <returns><c>Some</c> with values in input order, or <c>None</c> if any operation returns <c>None</c>.</returns>
         /// <remarks>The selector's token is canceled when the caller cancels or another iteration throws. Cancellation is cooperative; a running enumeration step cannot be interrupted.</remarks>
-        /// <exception cref="ArgumentNullException">Thrown when the source or selector is null.</exception>
-        public async Task<Option<IEnumerable<U>>> TraverseParallelAsync<U>(
+        /// <exception cref="ArgumentNullException">Thrown when the source, selector, or options are null.</exception>
+        public Task<Option<IEnumerable<U>>> TraverseParallelAsync<U>(
             Func<T, CancellationToken, Task<Option<U>>> asyncSelector,
-            int maxDegreeOfParallelism = -1,
-            CancellationToken cancellationToken = default)
-        {
-            ArgumentNullException.ThrowIfNull(source);
-            ArgumentNullException.ThrowIfNull(asyncSelector);
-
-            var options = new ParallelOptions
-            {
-                MaxDegreeOfParallelism = maxDegreeOfParallelism,
-                CancellationToken = cancellationToken
-            };
-            var sourceList = MaterializeForParallel(source, cancellationToken);
-
-            var results = new Option<U>[sourceList.Count];
-
-            await Parallel.ForEachAsync(
-                sourceList.Select((item, index) => (item, index)),
-                options,
-                async (tuple, ct) =>
-                {
-                    (var item, var index) = tuple;
-                    results[index] = await asyncSelector(item, ct).ConfigureAwait(false);
-                }).ConfigureAwait(false);
-
-            var values = new List<U>(sourceList.Count);
-            foreach (var option in results)
-            {
-                if (option is Option<U>.Some some)
-                {
-                    values.Add(some.Value);
-                }
-                else
-                {
-                    return new Option<IEnumerable<U>>.None();
-                }
-            }
-
-            return new Option<IEnumerable<U>>.Some(values);
-        }
+            ParallelOptions parallelOptions) =>
+            TraverseOptionsParallelCore(source, asyncSelector, parallelOptions);
 
         /// <summary>
         ///     Asynchronously maps each element of a collection through an async function that returns a result,
@@ -360,9 +429,46 @@ public static class AsyncCollectionExtensions
             ArgumentNullException.ThrowIfNull(source);
             ArgumentNullException.ThrowIfNull(asyncSelector);
 
-            return await source.TraverseParallelAsync((item, _) => asyncSelector(item), maxDegreeOfParallelism, cancellationToken)
-                .ConfigureAwait(false);
+            return await TraverseResultsParallelCore(
+                source,
+                (item, _) => asyncSelector(item),
+                new ParallelOptions
+                {
+                    MaxDegreeOfParallelism = maxDegreeOfParallelism,
+                    CancellationToken = cancellationToken
+                }).ConfigureAwait(false);
         }
+
+        /// <summary>Maps elements in parallel with a selector that observes the loop's cancellation token.</summary>
+        /// <typeparam name="U">The type of success values in the resulting results.</typeparam>
+        /// <typeparam name="E">The type of error values in the resulting results.</typeparam>
+        /// <param name="asyncSelector">An async function that transforms each element into a result.</param>
+        /// <returns>A task containing <c>Ok</c> with values in input order, or the first <c>Err</c> in input order.</returns>
+        public Task<Result<IEnumerable<U>, E>> TraverseParallelAsync<U, E>(
+            Func<T, CancellationToken, Task<Result<U, E>>> asyncSelector) =>
+            TraverseResultsParallelCore(source, asyncSelector, new ParallelOptions());
+
+        /// <summary>Maps elements in parallel with a selector that observes the loop's cancellation token.</summary>
+        /// <typeparam name="U">The type of success values in the resulting results.</typeparam>
+        /// <typeparam name="E">The type of error values in the resulting results.</typeparam>
+        /// <param name="asyncSelector">An async function that transforms each element into a result.</param>
+        /// <param name="cancellationToken">A token observed during enumeration and parallel execution.</param>
+        /// <returns>A task containing <c>Ok</c> with values in input order, or the first <c>Err</c> in input order.</returns>
+        public Task<Result<IEnumerable<U>, E>> TraverseParallelAsync<U, E>(
+            Func<T, CancellationToken, Task<Result<U, E>>> asyncSelector,
+            CancellationToken cancellationToken) =>
+            TraverseResultsParallelCore(source, asyncSelector, new ParallelOptions { CancellationToken = cancellationToken });
+
+        /// <summary>Maps elements in parallel with a selector that observes the loop's cancellation token.</summary>
+        /// <typeparam name="U">The type of success values in the resulting results.</typeparam>
+        /// <typeparam name="E">The type of error values in the resulting results.</typeparam>
+        /// <param name="asyncSelector">An async function that transforms each element into a result.</param>
+        /// <param name="maxDegreeOfParallelism">The maximum number of concurrent operations.</param>
+        /// <returns>A task containing <c>Ok</c> with values in input order, or the first <c>Err</c> in input order.</returns>
+        public Task<Result<IEnumerable<U>, E>> TraverseParallelAsync<U, E>(
+            Func<T, CancellationToken, Task<Result<U, E>>> asyncSelector,
+            int maxDegreeOfParallelism) =>
+            TraverseResultsParallelCore(source, asyncSelector, new ParallelOptions { MaxDegreeOfParallelism = maxDegreeOfParallelism });
 
         /// <summary>
         ///     Maps elements in parallel using a selector that observes the loop's cancellation token.
@@ -370,55 +476,14 @@ public static class AsyncCollectionExtensions
         /// <typeparam name="U">The type of success values in the resulting results.</typeparam>
         /// <typeparam name="E">The type of error values in the resulting results.</typeparam>
         /// <param name="asyncSelector">An async function that transforms each element into a result.</param>
-        /// <param name="maxDegreeOfParallelism">
-        /// The maximum number of concurrent operations.
-        /// A value of -1 uses Environment.ProcessorCount.
-        /// </param>
-        /// <param name="cancellationToken">A token observed during enumeration and parallel execution.</param>
+        /// <param name="parallelOptions">Options that configure concurrency and cancellation.</param>
         /// <returns><c>Ok</c> with values in input order, or the first <c>Err</c> in input order.</returns>
         /// <remarks>The selector's token is canceled when the caller cancels or another iteration throws. An <c>Err</c> does not cancel other iterations. Cancellation is cooperative; a running enumeration step cannot be interrupted.</remarks>
-        /// <exception cref="ArgumentNullException">Thrown when the source or selector is null.</exception>
-        public async Task<Result<IEnumerable<U>, E>> TraverseParallelAsync<U, E>(
+        /// <exception cref="ArgumentNullException">Thrown when the source, selector, or options are null.</exception>
+        public Task<Result<IEnumerable<U>, E>> TraverseParallelAsync<U, E>(
             Func<T, CancellationToken, Task<Result<U, E>>> asyncSelector,
-            int maxDegreeOfParallelism = -1,
-            CancellationToken cancellationToken = default)
-        {
-            ArgumentNullException.ThrowIfNull(source);
-            ArgumentNullException.ThrowIfNull(asyncSelector);
-
-            var options = new ParallelOptions
-            {
-                MaxDegreeOfParallelism = maxDegreeOfParallelism,
-                CancellationToken = cancellationToken
-            };
-            var sourceList = MaterializeForParallel(source, cancellationToken);
-
-            var results = new Result<U, E>[sourceList.Count];
-
-            await Parallel.ForEachAsync(
-                sourceList.Select((item, index) => (item, index)),
-                options,
-                async (tuple, ct) =>
-                {
-                    (var item, var index) = tuple;
-                    results[index] = await asyncSelector(item, ct).ConfigureAwait(false);
-                }).ConfigureAwait(false);
-
-            var values = new List<U>(sourceList.Count);
-            foreach (var result in results)
-            {
-                if (result.TryGetValue(out var value))
-                {
-                    values.Add(value);
-                }
-                else if (result.TryGetError(out var error))
-                {
-                    return Result<IEnumerable<U>, E>.Err(error);
-                }
-            }
-
-            return Result<IEnumerable<U>, E>.Ok(values);
-        }
+            ParallelOptions parallelOptions) =>
+            TraverseResultsParallelCore(source, asyncSelector, parallelOptions);
     }
 
 
