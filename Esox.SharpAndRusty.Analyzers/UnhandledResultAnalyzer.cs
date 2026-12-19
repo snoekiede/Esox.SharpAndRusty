@@ -313,68 +313,7 @@ public class UnhandledResultAnalyzer : DiagnosticAnalyzer
     private static bool IsResultUsed(SyntaxNodeAnalysisContext context, ExpressionSyntax expression)
     {
         var operation = context.SemanticModel.GetOperation(expression, context.CancellationToken);
-        if (operation?.Parent is IExpressionStatementOperation)
-        {
-            return false;
-        }
-
-        var parent = expression.Parent;
-
-        // Check various ways the result might be used
-        return parent switch
-        {
-            // Assigned to a variable: var x = GetResult();
-            EqualsValueClauseSyntax => true,
-
-            // Used in a variable declaration: Result<int, string> x = GetResult();
-            VariableDeclarationSyntax => true,
-
-            // Returned from a method: return GetResult();
-            ReturnStatementSyntax => true,
-
-            // Used as an argument: DoSomething(GetResult());
-            ArgumentSyntax => true,
-
-            // Used in a binary expression: if (GetResult() == something)
-            BinaryExpressionSyntax => true,
-
-            // Used in pattern matching: if (GetResult() is Result<int, string>.Ok ok)
-            IsPatternExpressionSyntax => true,
-
-            // Used in switch expression: GetResult() switch { ... }
-            SwitchExpressionSyntax => true,
-
-            // Used in switch statement: switch (GetResult()) { ... }
-            SwitchStatementSyntax => true,
-
-            // Used with await: await GetResult();
-            AwaitExpressionSyntax => true,
-
-            // Used in member access: GetResult().Match(...)
-            MemberAccessExpressionSyntax => true,
-
-            // Used in array initializer: new[] { GetResult() }
-            InitializerExpressionSyntax => true,
-
-            // Used in collection expression: [GetResult()]
-            CollectionExpressionSyntax => true,
-
-            // Used in interpolation: $"{GetResult()}"
-            InterpolationSyntax => true,
-
-            // Used in conditional: condition ? GetResult() : other
-            ConditionalExpressionSyntax => true,
-
-            // Used in throw: throw new Exception(GetResult().ToString())
-            ThrowStatementSyntax => true,
-            ThrowExpressionSyntax => true,
-
-            // Standalone expression statement: GetResult(); <- NOT USED
-            ExpressionStatementSyntax => false,
-
-            // Default case
-            _ => true // Be conservative - assume it's used if we don't recognize the pattern
-        };
+        return operation?.Parent is not IExpressionStatementOperation;
     }
 
     private void ReportDiagnostic(

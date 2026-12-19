@@ -169,7 +169,10 @@ public static class AsyncCollectionExtensions
         /// <typeparam name="T">The type of elements in the source collection.</typeparam>
         /// <typeparam name="U">The type of values in the resulting options.</typeparam>
         /// <param name="asyncSelector">An async function that transforms each element into an option.</param>
-        /// <param name="maxDegreeOfParallelism">The maximum number of concurrent operations. Use -1 for unlimited.</param>
+        /// <param name="maxDegreeOfParallelism">
+        /// The maximum number of concurrent operations.
+        /// A value of -1 uses Environment.ProcessorCount.
+        /// </param>
         /// <param name="cancellationToken">A cancellation token to observe while waiting for tasks to complete.</param>
         /// <returns>
         ///     A task that represents the asynchronous operation. The task result contains:
@@ -207,7 +210,10 @@ public static class AsyncCollectionExtensions
         /// </summary>
         /// <typeparam name="U">The type of values in the resulting options.</typeparam>
         /// <param name="asyncSelector">An async function that transforms each element into an option.</param>
-        /// <param name="maxDegreeOfParallelism">The maximum number of concurrent operations. Use -1 for unlimited.</param>
+        /// <param name="maxDegreeOfParallelism">
+        /// The maximum number of concurrent operations.
+        /// A value of -1 uses Environment.ProcessorCount.
+        /// </param>
         /// <param name="cancellationToken">A token observed during enumeration and parallel execution.</param>
         /// <returns><c>Some</c> with values in input order, or <c>None</c> if any operation returns <c>None</c>.</returns>
         /// <remarks>The selector's token is canceled when the caller cancels or another iteration throws. Cancellation is cooperative; a running enumeration step cannot be interrupted.</remarks>
@@ -220,12 +226,12 @@ public static class AsyncCollectionExtensions
             ArgumentNullException.ThrowIfNull(source);
             ArgumentNullException.ThrowIfNull(asyncSelector);
 
-            var sourceList = MaterializeForParallel(source, cancellationToken);
             var options = new ParallelOptions
             {
                 MaxDegreeOfParallelism = maxDegreeOfParallelism,
                 CancellationToken = cancellationToken
             };
+            var sourceList = MaterializeForParallel(source, cancellationToken);
 
             var results = new Option<U>[sourceList.Count];
 
@@ -321,7 +327,10 @@ public static class AsyncCollectionExtensions
         /// <typeparam name="U">The type of success values in the resulting results.</typeparam>
         /// <typeparam name="E">The type of error values in the resulting results.</typeparam>
         /// <param name="asyncSelector">An async function that transforms each element into a result.</param>
-        /// <param name="maxDegreeOfParallelism">The maximum number of concurrent operations. Use -1 for unlimited.</param>
+        /// <param name="maxDegreeOfParallelism">
+        /// The maximum number of concurrent operations.
+        /// A value of -1 uses Environment.ProcessorCount.
+        /// </param>
         /// <param name="cancellationToken">A cancellation token to observe while waiting for tasks to complete.</param>
         /// <returns>
         ///     A task that represents the asynchronous operation. The task result contains:
@@ -361,7 +370,10 @@ public static class AsyncCollectionExtensions
         /// <typeparam name="U">The type of success values in the resulting results.</typeparam>
         /// <typeparam name="E">The type of error values in the resulting results.</typeparam>
         /// <param name="asyncSelector">An async function that transforms each element into a result.</param>
-        /// <param name="maxDegreeOfParallelism">The maximum number of concurrent operations. Use -1 for unlimited.</param>
+        /// <param name="maxDegreeOfParallelism">
+        /// The maximum number of concurrent operations.
+        /// A value of -1 uses Environment.ProcessorCount.
+        /// </param>
         /// <param name="cancellationToken">A token observed during enumeration and parallel execution.</param>
         /// <returns><c>Ok</c> with values in input order, or the first <c>Err</c> in input order.</returns>
         /// <remarks>The selector's token is canceled when the caller cancels or another iteration throws. An <c>Err</c> does not cancel other iterations. Cancellation is cooperative; a running enumeration step cannot be interrupted.</remarks>
@@ -374,12 +386,12 @@ public static class AsyncCollectionExtensions
             ArgumentNullException.ThrowIfNull(source);
             ArgumentNullException.ThrowIfNull(asyncSelector);
 
-            var sourceList = MaterializeForParallel(source, cancellationToken);
             var options = new ParallelOptions
             {
                 MaxDegreeOfParallelism = maxDegreeOfParallelism,
                 CancellationToken = cancellationToken
             };
+            var sourceList = MaterializeForParallel(source, cancellationToken);
 
             var results = new Result<U, E>[sourceList.Count];
 
