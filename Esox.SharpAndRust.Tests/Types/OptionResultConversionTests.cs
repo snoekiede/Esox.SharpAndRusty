@@ -22,6 +22,66 @@ public class OptionResultConversionTests
     }
 
     [Fact]
+    public void ToResult_FixedError_SomeNull_IsSuccess()
+    {
+        Option<string?> option = new Option<string?>.Some(null);
+
+        var result = option.ToResult(Error.New("missing", ErrorKind.NotFound));
+
+        Assert.True(result.TryGetValue(out var value));
+        Assert.Null(value);
+    }
+
+    [Fact]
+    public void ToResult_FixedError_ComposesWithSynchronousBindAndMap()
+    {
+        var error = Error.New("missing", ErrorKind.NotFound);
+        var found = Result<Option<int>, Error>.Ok(new Option<int>.None());
+        var mapped = false;
+
+        var result = found
+            .Bind(option => option.ToResult(error))
+            .Map(value => { mapped = true; return value * 2; });
+
+        Assert.True(result.TryGetError(out var actualError));
+        Assert.Same(error, actualError);
+        Assert.False(mapped);
+    }
+
+    [Fact]
+    public async Task ToResult_ComposesWithAsyncBindAndMap_ForSuccess()
+    {
+        var found = Result<Option<int>, Error>.Ok(new Option<int>.Some(21));
+        var factoryCalls = 0;
+
+        var result = await Task.FromResult(found)
+            .BindAsync(option => option.ToResult(() => { factoryCalls++; return Error.New("missing"); }))
+            .MapAsync(value => value * 2);
+
+        Assert.True(result.TryGetValue(out var value));
+        Assert.Equal(42, value);
+        Assert.Equal(0, factoryCalls);
+    }
+
+    [Fact]
+    public async Task ToResult_ComposesWithAsyncBindAndMap_ForExistingError()
+    {
+        var error = Error.New("repository failed");
+        var found = Result<Option<int>, Error>.Err(error);
+        var factoryCalls = 0;
+        var mapped = false;
+
+        var result = await Task.FromResult(found)
+            .BindAsync(option => option.ToResult(() => { factoryCalls++; return Error.New("missing"); }))
+            .MapAsync(value => { mapped = true; return value * 2; });
+
+        Assert.True(result.TryGetError(out var actualError));
+        Assert.Same(error, actualError);
+        Assert.Equal(0, factoryCalls);
+        Assert.False(mapped);
+    }
+
+    [Fact]
     public void ToResult_Factory_IsLazyAndPreservesError()
     {
         var error = Error.New("missing", ErrorKind.NotFound);
