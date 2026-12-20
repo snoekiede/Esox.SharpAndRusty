@@ -365,6 +365,30 @@ _ = GetResult();
 
 `Option<T>` represents either `Some(value)` or `None`. It remains a reference-type record to preserve existing pattern matching, so instances allocate and an `Option<T>` reference can itself be null. Explicit `new Option<T>.Some(null)` is present; implicit conversion of a null value produces `None`.
 
+Use `OkOrElse` to convert an option to a result with any error type. For `Result<T, Error>`, `ToResult(error)` accepts a fixed error and `ToResult(() => error)` accepts a factory. Factories run only for an absent value; `Some(null)` remains a successful result containing null. The fixed error or factory must not be null, and factory exceptions propagate. As with other Option helpers, a non-`Some` custom case is treated as absent.
+
+```csharp
+using Esox.SharpAndRusty.Extensions;
+using Esox.SharpAndRusty.Types;
+
+Option<int> missing = new Option<int>.None();
+var notFound = Error.New("User not found", ErrorKind.NotFound);
+Result<int, Error> fixedError = missing.ToResult(notFound);
+Result<int, Error> lazyError = missing.ToResult(() => Error.New("User not found", ErrorKind.NotFound));
+Result<int, string> customError = missing.OkOrElse(() => "User not found");
+
+// found is Result<Option<User>, Error>
+var response = found
+    .Bind(option => option.ToResult(notFound))
+    .Map(UserResponse.FromEntity);
+
+// ValidateId returns Result<int, Error>; FindUserAsync returns Task<Result<Option<User>, Error>>.
+var asyncResponse = await ValidateId(id)
+    .BindAsync(validId => FindUserAsync(validId, ct), ct)
+    .BindAsync(option => option.ToResult(() => Error.New("User not found", ErrorKind.NotFound)), ct)
+    .MapAsync(UserResponse.FromEntity, ct);
+```
+
 #### Creating Options
 
 ```csharp
@@ -1176,6 +1200,13 @@ A type-safe way to represent optional values explicitly.
 - `option.UnwrapOr(defaultValue)` - Return the value or a default
 - `option.UnwrapOrElse(defaultFactory)` - Return the value or invoke a parameterless fallback factory; a null factory throws even for `Some`
 - The existing `IsSome()` and `IsNone()` extensions remain available. The duplicate `GetValueOrDefault`, `GetValueOrElse`, `GetOrDefault`, and `GetOrElse` extensions are obsolete; use `UnwrapOr` and `UnwrapOrElse` instead.
+
+#### Converting to a Result
+- `option.OkOrElse<E>(errorFactory)` - Return `Result<T, E>`, invoking the factory only when the option is not `Some`
+- `option.ToResult(error)` - Return `Result<T, Error>`, using the supplied error when the option is not `Some`
+- `option.ToResult(errorFactory)` - Return `Result<T, Error>`, invoking the factory only when the option is not `Some`
+
+A null error or factory argument throws even for `Some`. Factory exceptions propagate.
 
 #### Pattern Matching
 ```csharp
